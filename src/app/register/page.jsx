@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import SmartAlert from "../../components/SmartAlert";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -11,40 +12,59 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [errorInfo, setErrorInfo] = useState(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setErrorMsg("");
+    setErrorInfo(null);
 
     if (!isSupabaseConfigured || !supabase) {
-      setErrorMsg("Konfigurasi Supabase belum diatur pada .env.local.");
+      setErrorInfo({
+        message: "Konfigurasi sistem belum siap.",
+        solution: "Hubungi CS untuk bantuan konfigurasi.",
+        isSystemError: true,
+      });
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMsg("Kata sandi minimal 6 karakter.");
+    if (password.length < 8) {
+      setErrorInfo({
+        message: "Kata sandi minimal 8 karakter.",
+        solution: "Gunakan kombinasi huruf dan angka minimal 8 karakter.",
+        isSystemError: false,
+      });
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMsg("Konfirmasi kata sandi belum sama.");
+      setErrorInfo({
+        message: "Kata sandi tidak sama.",
+        solution: "Pastikan kolom Ulangi kata sandi sama persis dengan Kata sandi.",
+        isSystemError: false,
+      });
       return;
     }
 
     setSubmitting(true);
+    const trimmedEmail = email.trim();
     const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
+      email: trimmedEmail,
       password,
       options: {
-        data: { full_name: fullName.trim() },
+        data: {
+          full_name: fullName.trim(),
+        },
       },
     });
     setSubmitting(false);
 
     if (error) {
-      setErrorMsg("Pendaftaran belum berhasil. Periksa kembali email dan kata sandi Anda.");
+      setErrorInfo({
+        message: "Pendaftaran belum berhasil.",
+        solution: "Periksa format email atau coba lagi beberapa saat.",
+        isSystemError: false,
+      });
       return;
     }
 
@@ -53,39 +73,40 @@ export default function RegisterPage() {
       return;
     }
 
-    router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+    router.push(`/verify-email?email=${encodeURIComponent(trimmedEmail)}`);
   }
 
   return (
     <div className="auth-wrap">
       <div className="panel">
         <h1 className="title-lg">Buat Akun Sehat Saku</h1>
-        <p className="muted" style={{ marginBottom: "20px" }}>
-          Simpan catatan dan dokumen kesehatan pribadi dalam satu akun.
+        <p className="muted" style={{ marginBottom: "18px" }}>
+          Simpan riwayat kesehatan Anda dalam satu akun.
         </p>
 
-        {errorMsg && <div className="alert alert-error">{errorMsg}</div>}
+        <SmartAlert error={errorInfo} />
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="fullName">Nama lengkap</label>
+            <label htmlFor="regName">Nama lengkap (wajib)</label>
             <input
-              id="fullName"
+              id="regName"
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="control"
-              placeholder="Contoh: Sari Wulandari"
+              placeholder="Nama lengkap Anda"
             />
           </div>
 
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="regEmail">Email (wajib)</label>
             <input
-              id="email"
+              id="regEmail"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="control"
@@ -94,37 +115,46 @@ export default function RegisterPage() {
           </div>
 
           <div className="field">
-            <label htmlFor="password">Kata sandi</label>
+            <label htmlFor="regPassword">Kata sandi (wajib)</label>
             <input
-              id="password"
+              id="regPassword"
               type="password"
               required
-              minLength={6}
+              minLength={8}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="control"
+              placeholder="Minimal 8 karakter"
             />
           </div>
 
           <div className="field">
-            <label htmlFor="confirmPassword">Ulangi kata sandi</label>
+            <label htmlFor="regConfirmPassword">Ulangi kata sandi (wajib)</label>
             <input
-              id="confirmPassword"
+              id="regConfirmPassword"
               type="password"
               required
-              minLength={6}
+              minLength={8}
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="control"
+              placeholder="Ketik ulang kata sandi"
             />
           </div>
 
-          <button type="submit" disabled={submitting} className="btn btn-primary" style={{ width: "100%" }}>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn btn-primary"
+            style={{ width: "100%", marginTop: "6px" }}
+          >
             {submitting ? "Membuat akun..." : "Buat Akun"}
           </button>
         </form>
 
-        <p className="muted" style={{ marginTop: "18px", textAlign: "center" }}>
+        <p className="muted" style={{ marginTop: "16px", textAlign: "center" }}>
           Sudah punya akun?{" "}
           <Link href="/login" style={{ color: "var(--accent)", fontWeight: 600 }}>
             Masuk

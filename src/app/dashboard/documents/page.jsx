@@ -11,6 +11,8 @@ import {
   deletePrivateDocument,
   validateDocumentFile,
 } from "../../../services/documents-service";
+import ConfirmModal from "../../../components/ConfirmModal";
+import SmartAlert from "../../../components/SmartAlert";
 
 export default function DocumentsPage() {
   const router = useRouter();
@@ -19,8 +21,9 @@ export default function DocumentsPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [errorInfo, setErrorInfo] = useState(null);
   const [infoMsg, setInfoMsg] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [title, setTitle] = useState("");
   const [file, setFile] = useState(null);
@@ -28,7 +31,11 @@ export default function DocumentsPage() {
   async function refreshDocs(uid) {
     const { data, error } = await listDocuments(uid);
     if (error) {
-      setErrorMsg("Gagal memuat daftar dokumen.");
+      setErrorInfo({
+        message: "Gagal memuat daftar dokumen.",
+        solution: "Muat ulang halaman atau hubungi CS jika masalah berlanjut.",
+        isSystemError: true,
+      });
       return;
     }
     setDocs(data || []);
@@ -36,26 +43,26 @@ export default function DocumentsPage() {
 
   useEffect(() => {
     let active = true;
-
     async function init() {
       if (!isSupabaseConfigured || !supabase) {
-        router.push("/login");
+        setErrorInfo({
+          message: "Konfigurasi sistem belum siap.",
+          solution: "Hubungi CS untuk bantuan konfigurasi.",
+          isSystemError: true,
+        });
+        setLoading(false);
         return;
       }
-
       const { data } = await supabase.auth.getUser();
       if (!active) return;
-
       if (!data?.user) {
         router.push("/login");
         return;
       }
-
       setUser(data.user);
       await refreshDocs(data.user.id);
       if (active) setLoading(false);
     }
-
     init();
     return () => {
       active = false;
@@ -63,7 +70,7 @@ export default function DocumentsPage() {
   }, [router]);
 
   function handleFileChange(e) {
-    setErrorMsg("");
+    setErrorInfo(null);
     setInfoMsg("");
     const picked = e.target.files?.[0] || null;
     if (!picked) {
@@ -72,7 +79,11 @@ export default function DocumentsPage() {
     }
     const err = validateDocumentFile(picked);
     if (err) {
-      setErrorMsg(err);
+      setErrorInfo({
+        message: err,
+        solution: "Pilih berkas PDF, JPG/JPEG, atau PNG dengan ukuran maksimal 10 MB.",
+        isSystemError: false,
+      });
       setFile(null);
       e.target.value = "";
       return;
@@ -84,7 +95,7 @@ export default function DocumentsPage() {
     e.preventDefault();
     if (!user) return;
 
-    setErrorMsg("");
+    setErrorInfo(null);
     setInfoMsg("");
     setUploading(true);
 
@@ -97,7 +108,12 @@ export default function DocumentsPage() {
     setUploading(false);
 
     if (error) {
-      setErrorMsg(error.message);
+      setErrorInfo({
+        message: error.message,
+        solution:
+          "Pastikan bucket privat medical-documents dan aturan aksesnya sudah aktif, atau hubungi CS.",
+        isSystemError: true,
+      });
       return;
     }
 
@@ -110,34 +126,38 @@ export default function DocumentsPage() {
   }
 
   async function handleOpenDocument(storagePath) {
-    setErrorMsg("");
+    setErrorInfo(null);
     const { signedUrl, error } = await createDocumentSignedUrl(storagePath, 60);
     if (error || !signedUrl) {
-      setErrorMsg(error?.message || "Tidak dapat membuka dokumen.");
+      setErrorInfo({
+        message: error?.message || "Tidak dapat membuka dokumen.",
+        solution: "Coba kembali beberapa saat lagi atau hubungi CS.",
+        isSystemError: true,
+      });
       return;
     }
     window.open(signedUrl, "_blank", "noopener,noreferrer");
   }
 
-  async function handleDelete(item) {
-    if (!user) return;
-    const ok = window.confirm(`Hapus dokumen "${item.title}" secara permanen?`);
-    if (!ok) return;
-
-    setErrorMsg("");
-    setInfoMsg("");
-    setBusyId(item.id);
+  async function confirmDeleteDoc() {
+    if (!deleteTarget || !user) return;
+    setBusyId(deleteTarget.id);
 
     const { error } = await deletePrivateDocument({
       userId: user.id,
-      docId: item.id,
-      storagePath: item.storage_path,
+      docId: deleteTarget.id,
+      storagePath: deleteTarget.storage_path,
     });
 
     setBusyId("");
+    setDeleteTarget(null);
 
     if (error) {
-      setErrorMsg(error.message);
+      setErrorInfo({
+        message: error.message,
+        solution: "Coba kembali atau hubungi CS bila berkas tidak terhapus.",
+        isSystemError: true,
+      });
       return;
     }
 
@@ -169,7 +189,7 @@ export default function DocumentsPage() {
         </div>
       </div>
 
-      {errorMsg && <div className="alert alert-error">{errorMsg}</div>}
+      <SmartAlert error={errorInfo} />
       {infoMsg && <div className="alert alert-info">{infoMsg}</div>}
 
       <div className="panel">
@@ -185,7 +205,6 @@ export default function DocumentsPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="control"
-                placeholder="Contoh: Hasil laboratorium darah"
               />
             </div>
 
@@ -219,7 +238,8 @@ export default function DocumentsPage() {
               <div key={item.id} className="visit-row">
                 <div>
                   <div className="visit-meta">
-                    {item.original_filename} • {Math.max(1, Math.round(item.file_size_bytes / 1024))} KB
+                    {item.original_filename} •{" "}
+                    {Math.max(1, Math.round(item.file_size_bytes / 1024))} KB
                   </div>
                   <div className="visit-title">{item.title}</div>
                 </div>
@@ -235,7 +255,7 @@ export default function DocumentsPage() {
                   <button
                     type="button"
                     disabled={busyId === item.id}
-                    onClick={() => handleDelete(item)}
+                    onClick={() => setDeleteTarget(item)}
                     className="btn btn-danger"
                     style={{ padding: "6px 12px", fontSize: "13px" }}
                   >
@@ -247,6 +267,17 @@ export default function DocumentsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Hapus dokumen ini?"
+        message={`Dokumen "${deleteTarget?.title || ""}" akan dihapus secara permanen.`}
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        busy={Boolean(busyId)}
+        onConfirm={confirmDeleteDoc}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import ConfirmModal from "../../components/ConfirmModal";
+import SettingsModal from "../../components/SettingsModal";
+import SmartAlert from "../../components/SmartAlert";
 
 export default function DashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [errorInfo, setErrorInfo] = useState(null);
   const [user, setUser] = useState(null);
   const [profileName, setProfileName] = useState("");
   const [visits, setVisits] = useState([]);
@@ -19,6 +22,14 @@ export default function DashboardPage() {
     allergies: 0,
   });
 
+  const [theme, setTheme] = useState("light");
+  const [lang, setLang] = useState("id");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteAccountModal, setDeleteAccountModal] = useState(false);
+  const [busyDelete, setBusyDelete] = useState(false);
+
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
@@ -27,8 +38,27 @@ export default function DashboardPage() {
   const [reason, setReason] = useState("");
   const [summary, setSummary] = useState("");
 
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("ss-theme") || "light";
+    const savedLang = localStorage.getItem("ss-lang") || "id";
+    setTheme(savedTheme);
+    setLang(savedLang);
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  }, []);
+
+  function handleChangeTheme(next) {
+    setTheme(next);
+    localStorage.setItem("ss-theme", next);
+    document.documentElement.setAttribute("data-theme", next);
+  }
+
+  function handleChangeLang(next) {
+    setLang(next);
+    localStorage.setItem("ss-lang", next);
+  }
+
   async function loadDashboardData(currentUser) {
-    setErrorMsg("");
+    setErrorInfo(null);
 
     const [
       profileRes,
@@ -45,14 +75,30 @@ export default function DashboardPage() {
         .eq("user_id", currentUser.id)
         .order("visit_date", { ascending: false })
         .limit(10),
-      supabase.from("medical_visits").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id),
-      supabase.from("documents").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id),
-      supabase.from("medications").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id),
-      supabase.from("allergies").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id),
+      supabase
+        .from("medical_visits")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", currentUser.id),
+      supabase
+        .from("documents")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", currentUser.id),
+      supabase
+        .from("medications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", currentUser.id),
+      supabase
+        .from("allergies")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", currentUser.id),
     ]);
 
     if (visitsRes.error) {
-      setErrorMsg("Gagal memuat catatan kesehatan.");
+      setErrorInfo({
+        message: "Gagal memuat catatan kesehatan.",
+        solution: "Muat ulang halaman atau hubungi layanan bantuan jika masalah berlanjut.",
+        isSystemError: true,
+      });
     } else {
       setVisits(visitsRes.data || []);
     }
@@ -71,26 +117,26 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-
     async function init() {
       if (!isSupabaseConfigured || !supabase) {
-        router.push("/login");
+        setErrorInfo({
+          message: "Konfigurasi sistem belum siap.",
+          solution: "Silakan hubungi tim pengembang melalui tombol di bawah.",
+          isSystemError: true,
+        });
+        setLoading(false);
         return;
       }
-
       const { data } = await supabase.auth.getUser();
       if (!active) return;
-
       if (!data?.user) {
         router.push("/login");
         return;
       }
-
       setUser(data.user);
       await loadDashboardData(data.user);
       if (active) setLoading(false);
     }
-
     init();
     return () => {
       active = false;
@@ -101,27 +147,35 @@ export default function DashboardPage() {
     e.preventDefault();
     if (!user || !supabase) return;
 
-    if (!reason.trim() && !summary.trim()) {
-      setErrorMsg("Isi judul/alasan atau catatan sebelum menyimpan.");
+    if (!reason.trim()) {
+      setErrorInfo({
+        message: "Judul catatan wajib diisi.",
+        solution: "Ketik judul singkat seperti 'Kontrol rutin' sebelum menyimpan.",
+        isSystemError: false,
+      });
       return;
     }
 
     setSaving(true);
-    setErrorMsg("");
+    setErrorInfo(null);
 
     const { error } = await supabase.from("medical_visits").insert({
       user_id: user.id,
       visit_date: visitDate,
       facility_name: facilityName.trim() || null,
       visit_type: visitType,
-      reason: reason.trim() || null,
+      reason: reason.trim(),
       summary: summary.trim() || null,
     });
 
     setSaving(false);
 
     if (error) {
-      setErrorMsg("Catatan belum berhasil disimpan.");
+      setErrorInfo({
+        message: "Catatan belum berhasil disimpan.",
+        solution: "Periksa koneksi internet Anda lalu coba kembali. Jika tetap gagal, hubungi CS.",
+        isSystemError: true,
+      });
       return;
     }
 
@@ -132,30 +186,63 @@ export default function DashboardPage() {
     await loadDashboardData(user);
   }
 
-  async function handleDeleteVisit(id) {
-    if (!user || !supabase) return;
-    const confirmed = window.confirm("Hapus catatan ini secara permanen?");
-    if (!confirmed) return;
-
+  async function confirmDeleteVisit() {
+    if (!deleteTarget || !user || !supabase) return;
+    setBusyDelete(true);
     const { error } = await supabase
       .from("medical_visits")
       .delete()
-      .eq("id", id)
+      .eq("id", deleteTarget.id)
       .eq("user_id", user.id);
+    setBusyDelete(false);
+    setDeleteTarget(null);
 
     if (error) {
-      setErrorMsg("Catatan belum berhasil dihapus. Jika ada dokumen terhubung, hapus/lepas dokumennya terlebih dahulu.");
+      setErrorInfo({
+        message: "Catatan belum berhasil dihapus.",
+        solution:
+          "Jika catatan memiliki dokumen terhubung, hapus atau lepas dokumen tersebut terlebih dahulu.",
+        isSystemError: false,
+      });
       return;
     }
 
     await loadDashboardData(user);
   }
 
-  async function handleLogout() {
-    if (supabase) {
-      await supabase.auth.signOut();
+  async function handleSaveProfile(newName) {
+    if (!user || !supabase || !newName) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ full_name: newName, updated_at: new Date().toISOString() })
+      .eq("id", user.id);
+
+    if (error) {
+      setErrorInfo({
+        message: "Gagal memperbarui profil.",
+        solution: "Coba kembali beberapa saat lagi atau hubungi CS.",
+        isSystemError: true,
+      });
+      return;
     }
+    setProfileName(newName);
+    setSettingsOpen(false);
+  }
+
+  async function handleLogout() {
+    if (supabase) await supabase.auth.signOut();
     router.push("/login");
+  }
+
+  async function confirmDeleteAccount() {
+    setBusyDelete(true);
+    setDeleteAccountModal(false);
+    setBusyDelete(false);
+    setErrorInfo({
+      message: "Penghapusan akun permanen memerlukan konfirmasi tim CS.",
+      solution: "Gunakan tombol Contact CS di bawah untuk mengajukan penghapusan akun Anda.",
+      isSystemError: true,
+    });
   }
 
   if (loading) {
@@ -166,48 +253,49 @@ export default function DashboardPage() {
     );
   }
 
+  const isEn = lang === "en";
+  const initial = (profileName || "U").trim().charAt(0).toUpperCase();
   const firstName = (profileName || "Pengguna").split(" ")[0];
 
   return (
     <div className="dashboard-shell">
       <aside className="sidebar" aria-label="Navigasi dashboard">
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-            <img src="/Sehat Saku.svg" alt="Logo Sehat Saku" className="brand-logo" />
-            <strong>Sehat Saku</strong>
-          </div>
-
           <nav className="sidebar-nav">
             <Link href="/dashboard" className="sidebar-link sidebar-link-active">
-              <span>Beranda</span>
+              <span>{isEn ? "Home" : "Beranda"}</span>
             </Link>
             <Link href="/dashboard/documents" className="sidebar-link">
-              <span>Dokumen Medis</span>
+              <span>{isEn ? "Medical Documents" : "Dokumen Medis"}</span>
             </Link>
             <Link href="/dashboard/records" className="sidebar-link">
-              <span>Riwayat Obat</span>
+              <span>{isEn ? "Medications" : "Riwayat Obat"}</span>
             </Link>
             <Link href="/dashboard/records" className="sidebar-link">
-              <span>Alergi</span>
+              <span>{isEn ? "Allergies" : "Alergi"}</span>
             </Link>
             <Link href="/dashboard/records" className="sidebar-link">
-              <span>Kondisi Kesehatan</span>
+              <span>{isEn ? "Health Conditions" : "Kondisi Kesehatan"}</span>
             </Link>
           </nav>
         </div>
 
         <div className="sidebar-user">
-          <div style={{ fontWeight: 600, color: "var(--ink)" }}>{profileName}</div>
-          <div className="muted" style={{ fontSize: "12px", marginBottom: "10px" }}>
-            {user?.email}
+          <div className="sidebar-profile-row">
+            <span className="avatar-blank" aria-hidden="true">
+              {initial}
+            </span>
+            <div style={{ fontWeight: 600, color: "var(--ink)", fontSize: "14px" }}>
+              {profileName}
+            </div>
           </div>
           <button
             type="button"
-            onClick={handleLogout}
-            className="btn btn-secondary"
-            style={{ width: "100%", padding: "8px 12px", fontSize: "13px" }}
+            onClick={() => setSettingsOpen(true)}
+            className="settings-btn"
           >
-            Keluar
+            <span aria-hidden="true">⚙</span>
+            <span>{isEn ? "Settings" : "Pengaturan"}</span>
           </button>
         </div>
       </aside>
@@ -216,9 +304,11 @@ export default function DashboardPage() {
         <div className="panel">
           <div className="panel-header" style={{ marginBottom: 0 }}>
             <div>
-              <h1 className="title-lg">Beranda</h1>
+              <h1 className="title-lg">{isEn ? "Home" : "Beranda"}</h1>
               <p className="muted">
-                Halo, {firstName}. Berikut ringkasan catatan kesehatan pribadi Anda.
+                {isEn
+                  ? `Hello, ${firstName}. Here is your personal health summary.`
+                  : `Halo, ${firstName}. Berikut ringkasan catatan kesehatan pribadi Anda.`}
               </p>
             </div>
             <button
@@ -226,39 +316,47 @@ export default function DashboardPage() {
               onClick={() => setShowForm((v) => !v)}
               className="btn btn-primary"
             >
-              {showForm ? "Tutup Form" : "+ Tambah catatan"}
+              {showForm
+                ? isEn
+                  ? "Close Form"
+                  : "Tutup Form"
+                : isEn
+                ? "+ Add record"
+                : "+ Tambah catatan"}
             </button>
           </div>
         </div>
 
-        {errorMsg && <div className="alert alert-error">{errorMsg}</div>}
+        <SmartAlert error={errorInfo} />
 
         <div className="grid-4">
           <div className="stat-card">
             <div className="stat-value">{counts.visits}</div>
-            <div className="stat-label">Catatan kesehatan</div>
+            <div className="stat-label">{isEn ? "Health records" : "Catatan kesehatan"}</div>
           </div>
           <div className="stat-card">
             <div className="stat-value">{counts.documents}</div>
-            <div className="stat-label">Dokumen medis</div>
+            <div className="stat-label">{isEn ? "Medical documents" : "Dokumen medis"}</div>
           </div>
           <div className="stat-card">
             <div className="stat-value">{counts.medications}</div>
-            <div className="stat-label">Obat tercatat</div>
+            <div className="stat-label">{isEn ? "Medications" : "Obat tercatat"}</div>
           </div>
           <div className="stat-card">
             <div className="stat-value">{counts.allergies}</div>
-            <div className="stat-label">Alergi tercatat</div>
+            <div className="stat-label">{isEn ? "Allergies" : "Alergi tercatat"}</div>
           </div>
         </div>
 
         {showForm && (
           <div className="panel">
-            <h2 className="title-md">Tambah Catatan</h2>
+            <h2 className="title-md">{isEn ? "Add Record" : "Tambah Catatan"}</h2>
             <form onSubmit={handleCreateVisit}>
               <div className="grid-2">
                 <div className="field">
-                  <label htmlFor="visitDate">Tanggal kunjungan</label>
+                  <label htmlFor="visitDate">
+                    {isEn ? "Visit date" : "Tanggal kunjungan"}
+                  </label>
                   <input
                     id="visitDate"
                     type="date"
@@ -268,9 +366,8 @@ export default function DashboardPage() {
                     className="control"
                   />
                 </div>
-
                 <div className="field">
-                  <label htmlFor="visitType">Jenis kunjungan</label>
+                  <label htmlFor="visitType">{isEn ? "Category" : "Jenis kunjungan"}</label>
                   <select
                     id="visitType"
                     value={visitType}
@@ -285,21 +382,20 @@ export default function DashboardPage() {
                   </select>
                 </div>
               </div>
-
               <div className="field">
-                <label htmlFor="facilityName">Fasilitas kesehatan (opsional)</label>
+                <label htmlFor="facilityName">
+                  {isEn ? "Facility (optional)" : "Fasilitas kesehatan (opsional)"}
+                </label>
                 <input
                   id="facilityName"
                   type="text"
                   value={facilityName}
                   onChange={(e) => setFacilityName(e.target.value)}
                   className="control"
-                  placeholder="Contoh: Puskesmas / Klinik / RS"
                 />
               </div>
-
               <div className="field">
-                <label htmlFor="reason">Judul catatan</label>
+                <label htmlFor="reason">{isEn ? "Title" : "Judul catatan"}</label>
                 <input
                   id="reason"
                   type="text"
@@ -307,24 +403,28 @@ export default function DashboardPage() {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="control"
-                  placeholder="Contoh: Kontrol rutin, Hasil laboratorium"
                 />
               </div>
-
               <div className="field">
-                <label htmlFor="summary">Catatan Anda (opsional)</label>
+                <label htmlFor="summary">
+                  {isEn ? "Notes (optional)" : "Catatan Anda (opsional)"}
+                </label>
                 <textarea
                   id="summary"
                   rows={3}
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
                   className="control"
-                  placeholder="Tulis dengan kata-kata Anda sendiri."
                 />
               </div>
-
               <button type="submit" disabled={saving} className="btn btn-primary">
-                {saving ? "Menyimpan..." : "Simpan catatan"}
+                {saving
+                  ? isEn
+                    ? "Saving..."
+                    : "Menyimpan..."
+                  : isEn
+                  ? "Save record"
+                  : "Simpan catatan"}
               </button>
             </form>
           </div>
@@ -333,22 +433,20 @@ export default function DashboardPage() {
         <div className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="title-md" style={{ marginBottom: "2px" }}>Riwayat Kesehatan</h2>
-              <p className="muted">Catatan pribadi yang Anda masukkan sendiri.</p>
-            </div>
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-              <Link href="/dashboard/documents" className="btn btn-secondary">
-                Unggah dokumen
-              </Link>
-              <Link href="/dashboard/records" className="btn btn-secondary">
-                Obat & alergi
-              </Link>
+              <h2 className="title-md" style={{ marginBottom: "2px" }}>
+                {isEn ? "Health History" : "Riwayat Kesehatan"}
+              </h2>
+              <p className="muted">
+                {isEn
+                  ? "Personal notes recorded by you."
+                  : "Catatan pribadi yang Anda masukkan sendiri."}
+              </p>
             </div>
           </div>
 
           {visits.length === 0 ? (
             <div className="empty-box">
-              Belum ada catatan kesehatan. Klik “+ Tambah catatan” untuk memulai.
+              {isEn ? "No records yet." : "Belum ada catatan kesehatan."}
             </div>
           ) : (
             <div className="visit-list">
@@ -365,11 +463,11 @@ export default function DashboardPage() {
                     <span className="badge">{item.visit_type || "Kunjungan"}</span>
                     <button
                       type="button"
-                      onClick={() => handleDeleteVisit(item.id)}
+                      onClick={() => setDeleteTarget(item)}
                       className="btn btn-danger"
                       style={{ padding: "6px 12px", fontSize: "13px" }}
                     >
-                      Hapus
+                      {isEn ? "Delete" : "Hapus"}
                     </button>
                   </div>
                 </div>
@@ -378,6 +476,52 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title={isEn ? "Delete this record?" : "Hapus catatan ini?"}
+        message={
+          isEn
+            ? `Record "${deleteTarget?.reason || ""}" will be permanently deleted.`
+            : `Catatan "${deleteTarget?.reason || ""}" akan dihapus permanen.`
+        }
+        confirmLabel={isEn ? "Delete" : "Hapus"}
+        cancelLabel={isEn ? "Cancel" : "Batal"}
+        busy={busyDelete}
+        onConfirm={confirmDeleteVisit}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmModal
+        open={deleteAccountModal}
+        title={isEn ? "Delete account?" : "Hapus akun?"}
+        message={
+          isEn
+            ? "Account deletion is permanent and handled with CS verification."
+            : "Penghapusan akun bersifat permanen dan diproses melalui konfirmasi CS."
+        }
+        confirmLabel={isEn ? "Continue" : "Lanjutkan"}
+        cancelLabel={isEn ? "Cancel" : "Batal"}
+        busy={busyDelete}
+        onConfirm={confirmDeleteAccount}
+        onCancel={() => setDeleteAccountModal(false)}
+      />
+
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        profileName={profileName}
+        onSaveProfile={handleSaveProfile}
+        onLogout={handleLogout}
+        onDeleteAccount={() => {
+          setSettingsOpen(false);
+          setDeleteAccountModal(true);
+        }}
+        theme={theme}
+        onChangeTheme={handleChangeTheme}
+        lang={lang}
+        onChangeLang={handleChangeLang}
+      />
     </div>
   );
 }

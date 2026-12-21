@@ -16,6 +16,21 @@
   --radius-lg: 16px;
 }
 
+[data-theme="dark"] {
+  --bg: #0f1514;
+  --surface: #17201e;
+  --surface-subtle: #1f2b28;
+  --ink: #eef3f1;
+  --muted: #9eb0aa;
+  --line: #293834;
+  --accent: #3d9a87;
+  --accent-hover: #2f7e6e;
+  --accent-soft: #1a332d;
+  --danger: #f28b82;
+  --danger-soft: #3a1d1d;
+  --danger-line: #6b2f2f;
+}
+
 *,
 *::before,
 *::after {

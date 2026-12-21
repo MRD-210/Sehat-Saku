@@ -1,14 +1,18 @@
-import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
 
-const BUCKET_NAME = "medical-documents";
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+export const BUCKET_NAME = "medical-documents";
+export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const ALLOWED_MIME_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+];
 
 function sanitizeFilename(name) {
   return String(name || "document")
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .replace(/_+/g, "_")
-    .slice(0, 100);
+    .slice(0, 120);
 }
 
 export function validateDocumentFile(file) {
@@ -16,39 +20,46 @@ export function validateDocumentFile(file) {
     return "Pilih berkas terlebih dahulu.";
   }
   if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-    return "Format berkas tidak didukung. Gunakan PDF, JPG/JPEG, atau PNG.";
+    return "Format berkas harus PDF, JPG/JPEG, atau PNG.";
   }
   if (file.size <= 0 || file.size > MAX_FILE_SIZE_BYTES) {
-    return "Ukuran berkas harus lebih dari 0 dan maksimal 10 MB.";
+    return "Ukuran berkas maksimal 10 MB.";
   }
   return null;
 }
 
 export async function listDocuments(userId) {
-  if (!isSupabaseConfigured || !supabase || !userId) {
-    return { data: [], error: new Error("Supabase belum dikonfigurasi.") };
+  if (!supabase || !userId) {
+    return { data: [], error: new Error("Sesi tidak valid.") };
   }
 
-  return supabase
+  const { data, error } = await supabase
     .from("documents")
-    .select("id, visit_id, title, original_filename, storage_path, mime_type, file_size_bytes, uploaded_at")
+    .select("*")
     .eq("user_id", userId)
     .order("uploaded_at", { ascending: false });
+
+  return { data: data || [], error };
 }
 
 export async function uploadPrivateDocument({ userId, title, file, visitId = null }) {
-  if (!isSupabaseConfigured || !supabase || !userId) {
-    return { error: new Error("Sesi atau konfigurasi Supabase tidak valid.") };
+  if (!supabase || !userId) {
+    return { data: null, error: new Error("Pengguna belum masuk.") };
+  }
+
+  const cleanTitle = String(title || "").trim();
+  if (!cleanTitle) {
+    return { data: null, error: new Error("Judul dokumen wajib diisi.") };
   }
 
   const validationError = validateDocumentFile(file);
   if (validationError) {
-    return { error: new Error(validationError) };
+    return { data: null, error: new Error(validationError) };
   }
 
-  const docId = crypto.randomUUID();
   const safeName = sanitizeFilename(file.name);
-  const storagePath = `${userId}/${docId}/${safeName}`;
+  const uniquePrefix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const storagePath = `${userId}/${uniquePrefix}-${safeName}`;
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET_NAME)
@@ -58,34 +69,33 @@ export async function uploadPrivateDocument({ userId, title, file, visitId = nul
     });
 
   if (uploadError) {
-    return { error: new Error("Gagal mengunggah berkas ke penyimpanan privat.") };
+    return { data: null, error: uploadError };
   }
 
-  const { data, error: insertError } = await supabase
+  const { data: inserted, error: dbError } = await supabase
     .from("documents")
     .insert({
-      id: docId,
       user_id: userId,
       visit_id: visitId || null,
-      title: title.trim() || safeName,
+      title: cleanTitle,
       original_filename: file.name,
       storage_path: storagePath,
       mime_type: file.type,
       file_size_bytes: file.size,
     })
-    .select("id, visit_id, title, original_filename, storage_path, mime_type, file_size_bytes, uploaded_at")
+    .select("*")
     .single();
 
-  if (insertError) {
+  if (dbError) {
     await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
-    return { error: new Error("Metadata dokumen gagal disimpan.") };
+    return { data: null, error: dbError };
   }
 
-  return { data, error: null };
+  return { data: inserted, error: null };
 }
 
 export async function createDocumentSignedUrl(storagePath, expiresInSeconds = 60) {
-  if (!isSupabaseConfigured || !supabase || !storagePath) {
+  if (!supabase || !storagePath) {
     return { signedUrl: null, error: new Error("Path dokumen tidak valid.") };
   }
 
@@ -93,26 +103,20 @@ export async function createDocumentSignedUrl(storagePath, expiresInSeconds = 60
     .from(BUCKET_NAME)
     .createSignedUrl(storagePath, expiresInSeconds);
 
-  if (error || !data?.signedUrl) {
-    return { signedUrl: null, error: new Error("Tautan akses sementara gagal dibuat.") };
-  }
-
-  return { signedUrl: data.signedUrl, error: null };
+  return { signedUrl: data?.signedUrl || null, error };
 }
 
 export async function deletePrivateDocument({ userId, docId, storagePath }) {
-  if (!isSupabaseConfigured || !supabase || !userId || !docId) {
+  if (!supabase || !userId || !docId || !storagePath) {
     return { error: new Error("Data dokumen tidak lengkap.") };
   }
 
-  if (storagePath) {
-    const { error: storageError } = await supabase.storage
-      .from(BUCKET_NAME)
-      .remove([storagePath]);
+  const { error: storageError } = await supabase.storage
+    .from(BUCKET_NAME)
+    .remove([storagePath]);
 
-    if (storageError) {
-      return { error: new Error("Gagal menghapus berkas dari penyimpanan.") };
-    }
+  if (storageError) {
+    return { error: storageError };
   }
 
   const { error: dbError } = await supabase
@@ -121,9 +125,5 @@ export async function deletePrivateDocument({ userId, docId, storagePath }) {
     .eq("id", docId)
     .eq("user_id", userId);
 
-  if (dbError) {
-    return { error: new Error("Gagal menghapus metadata dokumen.") };
-  }
-
-  return { error: null };
+  return { error: dbError };
 }

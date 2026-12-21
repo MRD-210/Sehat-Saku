@@ -2,51 +2,52 @@ import Link from "next/link";
 
 export default function HomePage() {
   return (
-    <section className="panel" style={{ padding: "40px 28px" }}>
-      <span className="eyebrow">Catatan Kesehatan Pribadi</span>
-      <h1 className="title-xl" style={{ maxWidth: "20ch" }}>
-        Riwayat kesehatan, tertata dalam satu tempat.
-      </h1>
-      <p className="muted" style={{ maxWidth: "56ch", fontSize: "16px", marginBottom: "24px" }}>
-        Simpan catatan kunjungan, kondisi yang Anda catat, riwayat obat, alergi, dan berkas
-        pendukung dalam akun privat yang hanya dapat diakses oleh Anda.
-      </p>
+    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+      <section className="panel">
+        <span className="eyebrow">Catatan kesehatan pribadi</span>
+        <h1 className="title-xl">Riwayat kesehatan, tertata dalam satu tempat.</h1>
+        <p className="muted" style={{ maxWidth: "620px", marginBottom: "22px" }}>
+          Sehat Saku membantu Anda menyimpan riwayat kunjungan, dokumen medis, riwayat obat,
+          dan alergi dalam satu akun. Semua catatan ditulis sendiri oleh Anda dan bisa dibuka
+          kembali kapan saja.
+        </p>
+        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+          <Link href="/register" className="btn btn-primary">
+            Buat Akun
+          </Link>
+          <Link href="/login" className="btn btn-secondary">
+            Masuk
+          </Link>
+        </div>
+      </section>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginBottom: "32px" }}>
-        <Link href="/register" className="btn btn-primary">
-          Buat Akun
-        </Link>
-        <Link href="/login" className="btn btn-secondary">
-          Masuk
-        </Link>
-      </div>
-
-      <div className="grid-2">
-        <div className="stat-card">
-          <div className="title-md">Riwayat kunjungan</div>
+      <section className="grid-2">
+        <div className="panel">
+          <h2 className="title-md">Riwayat kunjungan</h2>
           <p className="muted">
-            Catat tanggal, fasilitas, jenis pemeriksaan, alasan, dan ringkasan menurut catatan Anda.
+            Catat tanggal, fasilitas, dan alasan kunjungan agar mudah ditemukan kembali.
           </p>
         </div>
-        <div className="stat-card">
-          <div className="title-md">Dokumen medis privat</div>
+        <div className="panel">
+          <h2 className="title-md">Dokumen medis privat</h2>
           <p className="muted">
-            Simpan hasil pemeriksaan, surat rujukan, atau berkas pendukung dalam penyimpanan privat.
+            Simpan hasil lab, surat rujukan, dan berkas lain yang hanya dapat dibuka oleh Anda.
           </p>
         </div>
-        <div className="stat-card">
-          <div className="title-md">Obat & alergi</div>
+        <div className="panel">
+          <h2 className="title-md">Obat dan alergi</h2>
           <p className="muted">
-            Kelola daftar obat yang pernah atau sedang digunakan serta alergi yang Anda catat.
+            Daftar obat yang pernah dikonsumsi dan alergi yang pernah Anda catat, lengkap dengan
+            keterangan sendiri.
           </p>
         </div>
-        <div className="stat-card">
-          <div className="title-md">Akses terbatas pemilik</div>
+        <div className="panel">
+          <h2 className="title-md">Akses pribadi</h2>
           <p className="muted">
-            Dilindungi autentikasi dan aturan akses baris data sehingga data privat tidak dibuka publik.
+            Data kesehatan Anda hanya dapat diakses setelah Anda masuk ke akun sendiri.
           </p>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

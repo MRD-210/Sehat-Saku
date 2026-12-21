@@ -9,6 +9,8 @@ import {
   createRecordByType,
   deleteRecordByType,
 } from "../../../services/records-service";
+import ConfirmModal from "../../../components/ConfirmModal";
+import SmartAlert from "../../../components/SmartAlert";
 
 export default function RecordsPage() {
   const router = useRouter();
@@ -17,32 +19,52 @@ export default function RecordsPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [errorInfo, setErrorInfo] = useState(null);
   const [infoMsg, setInfoMsg] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [busyDelete, setBusyDelete] = useState(false);
+  const [takenMap, setTakenMap] = useState({});
 
-  // Field Obat
   const [medName, setMedName] = useState("");
   const [dosage, setDosage] = useState("");
   const [frequency, setFrequency] = useState("");
   const [medStatus, setMedStatus] = useState("unknown");
 
-  // Field Alergi
   const [allergenName, setAllergenName] = useState("");
   const [reaction, setReaction] = useState("");
   const [severity, setSeverity] = useState("unknown");
 
-  // Field Kondisi
   const [conditionName, setConditionName] = useState("");
   const [condStatus, setCondStatus] = useState("unknown");
 
-  // Catatan umum
   const [notes, setNotes] = useState("");
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("ss-med-taken");
+      if (raw) setTakenMap(JSON.parse(raw));
+    } catch {
+      // abaikan jika storage tidak tersedia
+    }
+  }, []);
+
+  function toggleTaken(id) {
+    setTakenMap((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      localStorage.setItem("ss-med-taken", JSON.stringify(next));
+      return next;
+    });
+  }
+
   async function loadTabItems(tab, uid) {
-    setErrorMsg("");
+    setErrorInfo(null);
     const { data, error } = await listRecordsByType(tab, uid);
     if (error) {
-      setErrorMsg("Gagal memuat catatan.");
+      setErrorInfo({
+        message: "Gagal memuat catatan.",
+        solution: "Muat ulang halaman atau hubungi CS jika masalah berlanjut.",
+        isSystemError: true,
+      });
       return;
     }
     setItems(data || []);
@@ -50,26 +72,26 @@ export default function RecordsPage() {
 
   useEffect(() => {
     let active = true;
-
     async function init() {
       if (!isSupabaseConfigured || !supabase) {
-        router.push("/login");
+        setErrorInfo({
+          message: "Konfigurasi sistem belum siap.",
+          solution: "Hubungi CS untuk bantuan konfigurasi.",
+          isSystemError: true,
+        });
+        setLoading(false);
         return;
       }
-
       const { data } = await supabase.auth.getUser();
       if (!active) return;
-
       if (!data?.user) {
         router.push("/login");
         return;
       }
-
       setUser(data.user);
       await loadTabItems(activeTab, data.user.id);
       if (active) setLoading(false);
     }
-
     init();
     return () => {
       active = false;
@@ -80,7 +102,7 @@ export default function RecordsPage() {
     e.preventDefault();
     if (!user) return;
 
-    setErrorMsg("");
+    setErrorInfo(null);
     setInfoMsg("");
     setSaving(true);
 
@@ -112,7 +134,11 @@ export default function RecordsPage() {
     setSaving(false);
 
     if (error) {
-      setErrorMsg("Catatan belum berhasil disimpan.");
+      setErrorInfo({
+        message: "Catatan belum berhasil disimpan.",
+        solution: "Periksa kembali isian form lalu coba lagi.",
+        isSystemError: true,
+      });
       return;
     }
 
@@ -127,16 +153,19 @@ export default function RecordsPage() {
     await loadTabItems(activeTab, user.id);
   }
 
-  async function handleDelete(id) {
-    if (!user) return;
-    const ok = window.confirm("Hapus catatan ini?");
-    if (!ok) return;
+  async function confirmDelete() {
+    if (!deleteTarget || !user) return;
+    setBusyDelete(true);
+    const { error } = await deleteRecordByType(activeTab, user.id, deleteTarget.id);
+    setBusyDelete(false);
+    setDeleteTarget(null);
 
-    setErrorMsg("");
-    setInfoMsg("");
-    const { error } = await deleteRecordByType(activeTab, user.id, id);
     if (error) {
-      setErrorMsg("Catatan belum berhasil dihapus.");
+      setErrorInfo({
+        message: "Catatan belum berhasil dihapus.",
+        solution: "Coba muat ulang halaman atau hubungi CS.",
+        isSystemError: true,
+      });
       return;
     }
     setInfoMsg("Catatan dihapus.");
@@ -212,7 +241,7 @@ export default function RecordsPage() {
         </button>
       </div>
 
-      {errorMsg && <div className="alert alert-error">{errorMsg}</div>}
+      <SmartAlert error={errorInfo} />
       {infoMsg && <div className="alert alert-info">{infoMsg}</div>}
 
       <div className="panel">
@@ -229,7 +258,6 @@ export default function RecordsPage() {
                   value={medName}
                   onChange={(e) => setMedName(e.target.value)}
                   className="control"
-                  placeholder="Contoh: Vitamin D"
                 />
               </div>
               <div className="field">
@@ -279,7 +307,6 @@ export default function RecordsPage() {
                   value={allergenName}
                   onChange={(e) => setAllergenName(e.target.value)}
                   className="control"
-                  placeholder="Contoh: Kacang tanah"
                 />
               </div>
               <div className="field">
@@ -320,7 +347,6 @@ export default function RecordsPage() {
                   value={conditionName}
                   onChange={(e) => setConditionName(e.target.value)}
                   className="control"
-                  placeholder="Contoh: Asma"
                 />
               </div>
               <div className="field">
@@ -373,11 +399,21 @@ export default function RecordsPage() {
                     </div>
                   )}
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                   <span className="badge">{renderItemBadge(item)}</span>
+                  {activeTab === "medications" && (
+                    <button
+                      type="button"
+                      onClick={() => toggleTaken(item.id)}
+                      className={takenMap[item.id] ? "btn btn-primary" : "btn btn-secondary"}
+                      style={{ padding: "6px 12px", fontSize: "13px" }}
+                    >
+                      {takenMap[item.id] ? "Sudah diminum" : "Belum diminum"}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => setDeleteTarget(item)}
                     className="btn btn-danger"
                     style={{ padding: "6px 12px", fontSize: "13px" }}
                   >
@@ -389,6 +425,17 @@ export default function RecordsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Hapus catatan ini?"
+        message="Catatan yang dihapus tidak dapat dikembalikan."
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        busy={busyDelete}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

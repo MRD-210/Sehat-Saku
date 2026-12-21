@@ -4,32 +4,51 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import SmartAlert from "../../components/SmartAlert";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [errorInfo, setErrorInfo] = useState(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setErrorMsg("");
+    setErrorInfo(null);
 
     if (!isSupabaseConfigured || !supabase) {
-      setErrorMsg("Konfigurasi Supabase belum diatur pada .env.local.");
+      setErrorInfo({
+        message: "Konfigurasi sistem belum siap.",
+        solution: "Hubungi CS untuk bantuan konfigurasi.",
+        isSystemError: true,
+      });
+      return;
+    }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail.includes("@") || !trimmedEmail.includes(".")) {
+      setErrorInfo({
+        message: "Format email belum benar.",
+        solution: "Gunakan format email yang valid, contoh: nama@email.com.",
+        isSystemError: false,
+      });
       return;
     }
 
     setSubmitting(true);
     const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
+      email: trimmedEmail,
       password,
     });
     setSubmitting(false);
 
     if (error) {
-      setErrorMsg("Email atau kata sandi belum sesuai.");
+      setErrorInfo({
+        message: "Email atau kata sandi tidak cocok.",
+        solution: "Periksa kembali email dan kata sandi Anda lalu coba lagi.",
+        isSystemError: false,
+      });
       return;
     }
 
@@ -40,11 +59,11 @@ export default function LoginPage() {
     <div className="auth-wrap">
       <div className="panel">
         <h1 className="title-lg">Masuk ke Sehat Saku</h1>
-        <p className="muted" style={{ marginBottom: "20px" }}>
-          Data kesehatan pribadi hanya dapat diakses setelah masuk.
+        <p className="muted" style={{ marginBottom: "18px" }}>
+          Gunakan email dan kata sandi Anda.
         </p>
 
-        {errorMsg && <div className="alert alert-error">{errorMsg}</div>}
+        <SmartAlert error={errorInfo} />
 
         <form onSubmit={handleSubmit}>
           <div className="field">
@@ -53,6 +72,7 @@ export default function LoginPage() {
               id="loginEmail"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="control"
@@ -66,18 +86,25 @@ export default function LoginPage() {
               id="loginPassword"
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="control"
+              placeholder="Masukkan kata sandi"
             />
           </div>
 
-          <button type="submit" disabled={submitting} className="btn btn-primary" style={{ width: "100%" }}>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn btn-primary"
+            style={{ width: "100%", marginTop: "6px" }}
+          >
             {submitting ? "Memproses..." : "Masuk"}
           </button>
         </form>
 
-        <p className="muted" style={{ marginTop: "18px", textAlign: "center" }}>
+        <p className="muted" style={{ marginTop: "16px", textAlign: "center" }}>
           Belum punya akun?{" "}
           <Link href="/register" style={{ color: "var(--accent)", fontWeight: 600 }}>
             Buat Akun
