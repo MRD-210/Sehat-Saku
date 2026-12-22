@@ -47,7 +47,7 @@ export default function RegisterPage() {
     }
 
     setSubmitting(true);
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
     const { data, error } = await supabase.auth.signUp({
       email: trimmedEmail,
       password,
@@ -59,6 +59,24 @@ export default function RegisterPage() {
     });
     setSubmitting(false);
 
+    const alreadyRegistered =
+      Boolean(error && /already|registered|exists/i.test(error.message || "")) ||
+      Boolean(
+        !error &&
+          data?.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+      );
+
+    if (alreadyRegistered) {
+      setErrorInfo({
+        message: "Email ini sudah terdaftar di Sehat Saku.",
+        solution: "Gunakan halaman Masuk dengan email tersebut atau gunakan alamat email lain.",
+        isSystemError: false,
+      });
+      return;
+    }
+
     if (error) {
       setErrorInfo({
         message: "Pendaftaran belum berhasil.",
@@ -69,11 +87,11 @@ export default function RegisterPage() {
     }
 
     if (data?.session) {
-      router.push("/dashboard");
+      router.replace("/dashboard");
       return;
     }
 
-    router.push(`/verify-email?email=${encodeURIComponent(trimmedEmail)}`);
+    router.replace(`/verify-email?email=${encodeURIComponent(trimmedEmail)}`);
   }
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
@@ -12,6 +12,21 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorInfo, setErrorInfo] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    async function checkExistingSession() {
+      if (!isSupabaseConfigured || !supabase) return;
+      const { data } = await supabase.auth.getSession();
+      if (active && data?.session?.user) {
+        router.replace("/dashboard");
+      }
+    }
+    checkExistingSession();
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -26,7 +41,7 @@ export default function LoginPage() {
       return;
     }
 
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail.includes("@") || !trimmedEmail.includes(".")) {
       setErrorInfo({
         message: "Format email belum benar.",
@@ -52,7 +67,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/dashboard");
+    router.replace("/dashboard");
   }
 
   return (
