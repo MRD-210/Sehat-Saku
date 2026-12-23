@@ -18,6 +18,9 @@ import {
 import ConfirmModal from "../../components/ConfirmModal";
 import SmartAlert from "../../components/SmartAlert";
 import ToastPopup from "../../components/ToastPopup";
+import DashboardSidebar from "../../components/dashboard/DahboardSidebar";
+import AccountModals from "../../components/dashboard/AccountModals";
+import SettingsPanel from "../../components/dashboard/SettingsPanel";
 
 function getTimeGreeting(lang = "id", date = new Date()) {
   const hour = date.getHours();
@@ -40,26 +43,6 @@ function formatSubmitTime(isoOrDate, lang = "id") {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function OutlineUserIcon({ size = 18 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.9}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      style={{ flexShrink: 0 }}
-    >
-      <path d="M20 21a8 8 0 0 0-16 0" />
-      <circle cx="12" cy="8" r="4" />
-    </svg>
-  );
 }
 
 function SectionIcon({ name }) {
@@ -1573,832 +1556,86 @@ export default function DashboardPage() {
     <div className="dashboard-shell">
       <ToastPopup toast={toast} onClose={() => setToast(null)} />
 
-      {/* Popup Ubah Email */}
-      {emailModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="changeEmailModalTitle"
-          data-custom-blurred="1"
-          onClick={() => setEmailModalOpen(false)}
-          style={{
-            ...modalBackdropStyle,
-            zIndex: 135,
-          }}
-        >
-          <div
-            className="panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "420px",
-              margin: 0,
-              backgroundColor: popupSurface,
-              border: `1px solid ${popupBorder}`,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: "8px",
-              }}
-            >
-              <h2 id="changeEmailModalTitle" className="title-md" style={{ margin: 0 }}>
-                {isEn ? "Change Email" : "Ubah Email"}
-              </h2>
-              <button
-                type="button"
-                aria-label={isEn ? "Close" : "Tutup"}
-                onClick={() => setEmailModalOpen(false)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "var(--ink)",
-                  fontSize: "18px",
-                  lineHeight: 1,
-                  cursor: "pointer",
-                  padding: "4px 6px",
-                  borderRadius: "6px",
-                }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="muted" style={{ marginBottom: "12px" }}>
-              {isEn
-                ? "Enter your new email address. We will ask for your current password before sending verification."
-                : "Masukkan alamat email baru. Kami akan meminta kata sandi saat ini sebelum mengirim verifikasi."}
-            </p>
-
-            <form onSubmit={handleSubmitEmailModal}>
-              <div className="field">
-                <label htmlFor="modalNewEmail">Email</label>
-                <input
-                  id="modalNewEmail"
-                  type="email"
-                  required
-                  autoFocus
-                  value={emailInputValue}
-                  onChange={(e) => setEmailInputValue(e.target.value)}
-                  className="control"
-                />
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                <button
-                  type="button"
-                  onClick={() => setEmailModalOpen(false)}
-                  className="btn btn-secondary"
-                >
-                  {isEn ? "Cancel" : "Batal"}
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  {isEn ? "Continue" : "Lanjutkan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Popup Ubah Kata Sandi */}
-      {passwordModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="changePasswordModalTitle"
-          data-custom-blurred="1"
-          onClick={() => setPasswordModalOpen(false)}
-          style={{
-            ...modalBackdropStyle,
-            zIndex: 135,
-          }}
-        >
-          <div
-            className="panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "420px",
-              margin: 0,
-              backgroundColor: popupSurface,
-              border: `1px solid ${popupBorder}`,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: "8px",
-              }}
-            >
-              <h2 id="changePasswordModalTitle" className="title-md" style={{ margin: 0 }}>
-                {isEn ? "Change Password" : "Ubah Kata Sandi"}
-              </h2>
-              <button
-                type="button"
-                aria-label={isEn ? "Close" : "Tutup"}
-                onClick={() => setPasswordModalOpen(false)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "var(--ink)",
-                  fontSize: "18px",
-                  lineHeight: 1,
-                  cursor: "pointer",
-                  padding: "4px 6px",
-                  borderRadius: "6px",
-                }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="muted" style={{ marginBottom: "12px" }}>
-              {isEn
-                ? "Use a combination of letters and numbers, at least 8 characters."
-                : "Gunakan kombinasi huruf dan angka, minimal 8 karakter."}
-            </p>
-
-            <form onSubmit={handleSubmitPasswordModal}>
-              <div className="field">
-                <label htmlFor="modalNewPassword">
-                  {isEn ? "New Password" : "Kata Sandi Baru"}
-                </label>
-                <input
-                  id="modalNewPassword"
-                  type="password"
-                  required
-                  autoFocus
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={isEn ? "At least 8 characters" : "Minimal 8 karakter"}
-                  className="control"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="modalConfirmPassword">
-                  {isEn ? "Confirm New Password" : "Konfirmasi Kata Sandi Baru"}
-                </label>
-                <input
-                  id="modalConfirmPassword"
-                  type="password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder={isEn ? "Repeat new password" : "Ulangi kata sandi baru"}
-                  className="control"
-                />
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                <button
-                  type="button"
-                  onClick={() => setPasswordModalOpen(false)}
-                  className="btn btn-secondary"
-                >
-                  {isEn ? "Cancel" : "Batal"}
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  {isEn ? "Continue" : "Lanjutkan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Popup Confirm Password saat mengganti email / kata sandi */}
-      {passwordPopupOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirmPasswordModalTitle"
-          data-custom-blurred="1"
-          onClick={() => {
-            setPasswordPopupOpen(false);
-            setPasswordPopupError("");
-            setPendingSecurityAction(null);
-          }}
-          style={{
-            ...modalBackdropStyle,
-            zIndex: 140,
-          }}
-        >
-          <div
-            className="panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "400px",
-              margin: 0,
-              backgroundColor: popupSurface,
-              border: `1px solid ${popupBorder}`,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: "8px",
-              }}
-            >
-              <h2 id="confirmPasswordModalTitle" className="title-md" style={{ margin: 0 }}>
-                {isEn ? "Confirm Password" : "Konfirmasi Kata Sandi"}
-              </h2>
-              <button
-                type="button"
-                aria-label={isEn ? "Close" : "Tutup"}
-                onClick={() => {
-                  setPasswordPopupOpen(false);
-                  setPasswordPopupError("");
-                  setPendingSecurityAction(null);
-                }}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "var(--ink)",
-                  fontSize: "18px",
-                  lineHeight: 1,
-                  cursor: "pointer",
-                  padding: "4px 6px",
-                  borderRadius: "6px",
-                }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="muted" style={{ marginBottom: "12px" }}>
-              {pendingSecurityAction?.type === "email"
-                ? isEn
-                  ? "Enter your current password before sending verification to your new email."
-                  : "Masukkan kata sandi saat ini sebelum mengirim verifikasi ke email baru."
-                : isEn
-                ? "Enter your current password to save your new password."
-                : "Masukkan kata sandi saat ini untuk menyimpan kata sandi baru."}
-            </p>
-
-            {passwordPopupError && (
-              <div
-                style={{
-                  marginBottom: "10px",
-                  padding: "8px 10px",
-                  borderRadius: "8px",
-                  backgroundColor: "rgba(220, 38, 38, 0.14)",
-                  color: "#dc2626",
-                  fontSize: "12px",
-                }}
-              >
-                {passwordPopupError}
-              </div>
-            )}
-
-            <form onSubmit={handleConfirmPasswordPopupSubmit}>
-              <div className="field">
-                <input
-                  type="password"
-                  required
-                  autoFocus
-                  value={confirmPasswordInput}
-                  onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                  placeholder={isEn ? "Current password" : "Kata sandi saat ini"}
-                  className="control"
-                />
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                <button type="submit" disabled={savingAccount} className="btn btn-primary">
-                  {savingAccount
-                    ? isEn
-                      ? "Saving..."
-                      : "Menyimpan..."
-                    : isEn
-                    ? "Verify & Save"
-                    : "Verifikasi & Simpan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Popup menanyakan panggilan setelah daftar akun */}
-      {nicknamePopupOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="nicknameModalTitle"
-          data-custom-blurred="1"
-          onClick={handleCloseNicknamePopup}
-          style={{
-            ...modalBackdropStyle,
-            zIndex: 120,
-          }}
-        >
-          <div
-            className="panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "400px",
-              margin: 0,
-              backgroundColor: popupSurface,
-              border: `1px solid ${popupBorder}`,
-            }}
-          >
-            <h2 id="nicknameModalTitle" className="title-md" style={{ marginBottom: "6px" }}>
-              {isEn ? "What would you like to be called?" : "Ingin dipanggil apa?"}
-            </h2>
-            <p className="muted" style={{ marginBottom: "14px" }}>
-              {isEn
-                ? "Used to greet you on your home screen."
-                : "Dipakai untuk menyapa Anda di beranda."}
-            </p>
-            <form onSubmit={handleSaveNicknamePopup}>
-              <div className="field">
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={nicknameInput}
-                  onChange={(e) => setNicknameInput(e.target.value)}
-                  placeholder={isEn ? "Enter nickname" : "Masukkan nama panggilan"}
-                  className="control"
-                />
-              </div>
-              <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-                <button type="button" onClick={handleCloseNicknamePopup} className="btn btn-secondary">
-                  {isEn ? "Later" : "Nanti"}
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  {isEn ? "Save" : "Simpan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal View Profile */}
-      {viewProfileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="viewProfileTitle"
-          data-custom-blurred="1"
-          onClick={() => setViewProfileOpen(false)}
-          style={{
-            ...modalBackdropStyle,
-            zIndex: 130,
-          }}
-        >
-          <div
-            className="panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "460px",
-              margin: 0,
-              borderRadius: "18px",
-              backgroundColor: popupSurface,
-              border: `1px solid ${popupBorder}`,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: "14px",
-                paddingBottom: "12px",
-                borderBottom: `1px solid ${popupBorder}`,
-              }}
-            >
-              <h2 id="viewProfileTitle" className="title-md" style={{ margin: 0 }}>
-                {isEn ? "View Profile" : "Lihat Profil"}
-              </h2>
-              <button
-                type="button"
-                aria-label={isEn ? "Close" : "Tutup"}
-                onClick={() => setViewProfileOpen(false)}
-                className="btn btn-secondary"
-                style={{ padding: "5px 10px", fontSize: "12px" }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "14px",
-                padding: "12px",
-                borderRadius: "12px",
-                backgroundColor: popupHover,
-                marginBottom: "14px",
-              }}
-            >
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={callName}
-                  style={{
-                    width: "58px",
-                    height: "58px",
-                    borderRadius: "9999px",
-                    objectFit: "cover",
-                    flexShrink: 0,
-                  }}
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  style={{
-                    width: "58px",
-                    height: "58px",
-                    borderRadius: "9999px",
-                    backgroundColor: popupSurface,
-                    border: `1px solid ${popupBorder}`,
-                    color: "var(--ink)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <OutlineUserIcon size={24} />
-                </div>
-              )}
-
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: "15px" }}>{profileName || "-"}</div>
-                <div className="visit-meta">{user?.email || "-"}</div>
-                <div style={{ display: "flex", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
-                  <label
-                    className="btn btn-secondary"
-                    style={{ padding: "4px 10px", fontSize: "12px", cursor: "pointer" }}
-                  >
-                    <span>{isEn ? "Change photo" : "Ubah foto"}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleAvatarUpload}
-                      style={{ display: "none" }}
-                    />
-                  </label>
-                  {avatarUrl && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveAvatar}
-                      className="btn btn-secondary"
-                      style={{ padding: "4px 10px", fontSize: "12px" }}
-                    >
-                      {isEn ? "Remove" : "Hapus"}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="grid-2" style={{ marginBottom: "14px" }}>
-              <div className="stat-card">
-                <div className="stat-label">{isEn ? "Nickname" : "Nama Panggilan"}</div>
-                <div style={{ fontWeight: 600, marginTop: "4px" }}>{nickname || "-"}</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-label">{isEn ? "Phone Number" : "No. Telepon"}</div>
-                <div style={{ fontWeight: 600, marginTop: "4px" }}>{phoneNumber || "-"}</div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setViewProfileOpen(false);
-                  openSettingsSection("account");
-                }}
-                className="btn btn-primary"
-              >
-                {isEn ? "Edit in Settings" : "Ubah di Pengaturan"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Area luar popup profil TANPA blur */}
-      {profileMenuOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => {
-            setProfileMenuOpen(false);
-            setHoveredMenuItem(null);
-          }}
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "transparent",
-            zIndex: 110,
-          }}
-        />
-      )}
-
-      {/* Sidebar normal */}
-      <aside
-        className="sidebar"
-        aria-label={isEn ? "Dashboard navigation" : "Navigasi dashboard"}
-        style={{
-          position: "relative",
-          width: sidebarCollapsed ? "64px" : "248px",
-          minWidth: sidebarCollapsed ? "64px" : "248px",
-          padding: sidebarCollapsed ? "12px 8px" : "12px",
-          alignItems: sidebarCollapsed ? "center" : "stretch",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
+      <AccountModals
+        isEn={isEn}
+        modalBackdropStyle={modalBackdropStyle}
+        popupSurface={popupSurface}
+        popupBorder={popupBorder}
+        popupHover={popupHover}
+        emailModalOpen={emailModalOpen}
+        onCloseEmailModal={() => setEmailModalOpen(false)}
+        emailInputValue={emailInputValue}
+        onChangeEmailInput={setEmailInputValue}
+        onSubmitEmailModal={handleSubmitEmailModal}
+        passwordModalOpen={passwordModalOpen}
+        onClosePasswordModal={() => setPasswordModalOpen(false)}
+        newPassword={newPassword}
+        onChangeNewPassword={setNewPassword}
+        confirmPassword={confirmPassword}
+        onChangeConfirmPassword={setConfirmPassword}
+        onSubmitPasswordModal={handleSubmitPasswordModal}
+        passwordPopupOpen={passwordPopupOpen}
+        onClosePasswordPopup={() => {
+          setPasswordPopupOpen(false);
+          setPasswordPopupError("");
+          setPendingSecurityAction(null);
         }}
-      >
-        <div style={{ width: "100%" }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: sidebarCollapsed ? "center" : "flex-start",
-              marginBottom: "8px",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed((prev) => !prev)}
-              title={sidebarToggleHint}
-              aria-label={sidebarToggleHint}
-              className="btn btn-secondary"
-              style={{
-                padding: "6px 8px",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <line x1="9" y1="4" x2="9" y2="20" />
-              </svg>
-            </button>
-          </div>
+        pendingSecurityAction={pendingSecurityAction}
+        passwordPopupError={passwordPopupError}
+        confirmPasswordInput={confirmPasswordInput}
+        onChangeConfirmPasswordInput={setConfirmPasswordInput}
+        onConfirmPasswordPopupSubmit={handleConfirmPasswordPopupSubmit}
+        savingAccount={savingAccount}
+        nicknamePopupOpen={nicknamePopupOpen}
+        onCloseNicknamePopup={handleCloseNicknamePopup}
+        nicknameInput={nicknameInput}
+        onChangeNicknameInput={setNicknameInput}
+        onSaveNicknamePopup={handleSaveNicknamePopup}
+        viewProfileOpen={viewProfileOpen}
+        onCloseViewProfile={() => setViewProfileOpen(false)}
+        avatarUrl={avatarUrl}
+        callName={callName}
+        profileName={profileName}
+        userEmail={user?.email}
+        nickname={nickname}
+        phoneNumber={phoneNumber}
+        onAvatarUpload={handleAvatarUpload}
+        onRemoveAvatar={handleRemoveAvatar}
+        onEditInSettings={() => {
+          setViewProfileOpen(false);
+          openSettingsSection("account");
+        }}
+      />
 
-          <nav
-            className="sidebar-nav"
-            style={{
-              gap: "4px",
-              alignItems: sidebarCollapsed ? "center" : "stretch",
-            }}
-          >
-            {navItems.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                title={item.label}
-                aria-label={item.label}
-                onClick={() => handleSelectSection(item.key)}
-                className={
-                  activeSection === item.key ? "sidebar-link sidebar-link-active" : "sidebar-link"
-                }
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: sidebarCollapsed ? "center" : "flex-start",
-                  gap: sidebarCollapsed ? 0 : "10px",
-                  width: sidebarCollapsed ? "40px" : "100%",
-                  padding: sidebarCollapsed ? "7px" : "8px 10px",
-                  margin: 0,
-                  textAlign: "left",
-                }}
-              >
-                <SectionIcon name={item.key} />
-                {!sidebarCollapsed && <span style={{ textAlign: "left", flex: 1 }}>{item.label}</span>}
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        {/* Blok profil di bawah */}
-        <div style={{ width: "100%", marginTop: "12px" }}>
-          <button
-            type="button"
-            onClick={() => setProfileMenuOpen((prev) => !prev)}
-            aria-expanded={profileMenuOpen}
-            aria-haspopup="menu"
-            className="sidebar-user"
-            style={{
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: sidebarCollapsed ? "center" : "space-between",
-              gap: sidebarCollapsed ? 0 : "10px",
-              background: profileMenuOpen ? popupHover : "transparent",
-              border: `1px solid ${popupBorder}`,
-              borderRadius: "12px",
-              padding: sidebarCollapsed ? "6px 4px" : "8px 10px",
-              margin: 0,
-              cursor: "pointer",
-              textAlign: "left",
-              color: "var(--ink)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: sidebarCollapsed ? 0 : "10px",
-                minWidth: 0,
-                flex: sidebarCollapsed ? undefined : 1,
-              }}
-            >
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={profileName || callName}
-                  style={{
-                    width: "34px",
-                    height: "34px",
-                    borderRadius: "9999px",
-                    objectFit: "cover",
-                    flexShrink: 0,
-                  }}
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  style={{
-                    width: "34px",
-                    height: "34px",
-                    borderRadius: "9999px",
-                    backgroundColor: popupSurface,
-                    border: `1px solid ${popupBorder}`,
-                    color: "var(--ink)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <OutlineUserIcon size={16} />
-                </div>
-              )}
-
-              {!sidebarCollapsed && (
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      color: "var(--ink)",
-                      fontSize: "13px",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {profileName || nickname || user?.email}
-                  </div>
-                  <div
-                    className="visit-meta"
-                    style={{
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {user?.email}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {!sidebarCollapsed && (
-              <span aria-hidden="true" style={{ fontSize: "11px", opacity: 0.7, flexShrink: 0 }}>
-                ⇅
-              </span>
-            )}
-          </button>
-        </div>
-
-        {/* Popup menu profil saat diklik */}
-        {profileMenuOpen && (
-          <div
-            role="menu"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              position: "fixed",
-              bottom: "68px",
-              left: sidebarCollapsed ? "72px" : "16px",
-              width: "232px",
-              backgroundColor: popupSurface,
-              color: "var(--ink)",
-              border: `1px solid ${popupBorder}`,
-              borderRadius: "12px",
-              padding: "6px",
-              boxShadow: "0 14px 32px rgba(0, 0, 0, 0.2)",
-              zIndex: 115,
-              fontSize: "13px",
-            }}
-          >
-            <button
-              type="button"
-              role="menuitem"
-              onMouseEnter={() => setHoveredMenuItem("profile")}
-              onMouseLeave={() => setHoveredMenuItem(null)}
-              onClick={openViewProfileModal}
-              style={{
-                width: "100%",
-                padding: "9px 12px",
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                backgroundColor: hoveredMenuItem === "profile" ? popupHover : "transparent",
-                border: "none",
-                borderRadius: "8px",
-                color: "inherit",
-                cursor: "pointer",
-                textAlign: "left",
-                transition: "background-color 0.15s ease",
-              }}
-            >
-              <OutlineUserIcon size={15} />
-              <span>View Profile</span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              onMouseEnter={() => setHoveredMenuItem("settings")}
-              onMouseLeave={() => setHoveredMenuItem(null)}
-              onClick={() => openSettingsSection("account")}
-              style={{
-                width: "100%",
-                padding: "9px 12px",
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                backgroundColor: hoveredMenuItem === "settings" ? popupHover : "transparent",
-                border: "none",
-                borderRadius: "8px",
-                color: "inherit",
-                cursor: "pointer",
-                textAlign: "left",
-                transition: "background-color 0.15s ease",
-              }}
-            >
-              <SectionIcon name="settings" />
-              <span>Settings</span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              onMouseEnter={() => setHoveredMenuItem("logout")}
-              onMouseLeave={() => setHoveredMenuItem(null)}
-              onClick={handleLogout}
-              style={{
-                width: "100%",
-                padding: "9px 12px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                backgroundColor: hoveredMenuItem === "logout" ? popupHover : "transparent",
-                border: "none",
-                borderRadius: "8px",
-                color: "inherit",
-                cursor: "pointer",
-                textAlign: "left",
-                transition: "background-color 0.15s ease",
-              }}
-            >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
-                <span aria-hidden="true">↪</span>
-                <span>Logout</span>
-              </span>
-              <span className="visit-meta" style={{ fontSize: "11px" }}>
-                v1.0
-              </span>
-            </button>
-          </div>
-        )}
-      </aside>
+      <DashboardSidebar
+        isEn={isEn}
+        navItems={navItems}
+        activeSection={activeSection}
+        sidebarCollapsed={sidebarCollapsed}
+        sidebarToggleHint={sidebarToggleHint}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        onSelectSection={handleSelectSection}
+        profileMenuOpen={profileMenuOpen}
+        onToggleProfileMenu={() => setProfileMenuOpen((prev) => !prev)}
+        onCloseProfileMenu={() => {
+          setProfileMenuOpen(false);
+          setHoveredMenuItem(null);
+        }}
+        hoveredMenuItem={hoveredMenuItem}
+        onHoverMenuItem={setHoveredMenuItem}
+        onOpenViewProfile={openViewProfileModal}
+        onOpenSettings={() => openSettingsSection("account")}
+        onLogout={handleLogout}
+        avatarUrl={avatarUrl}
+        profileName={profileName}
+        nickname={nickname}
+        callName={callName}
+        userEmail={user?.email}
+        popupSurface={popupSurface}
+        popupBorder={popupBorder}
+        popupHover={popupHover}
+        renderSectionIcon={(key) => <SectionIcon name={key} />}
+      />
 
       {/* Konten Utama */}
       <div className="dashboard-content">
@@ -2448,315 +1685,34 @@ export default function DashboardPage() {
 
         <SmartAlert error={errorInfo} />
 
-        {/* Halaman Settings (Account & Accessibility) */}
         {activeSection === "settings" && (
-          <div className="panel">
-            <div
-              role="tablist"
-              aria-label="Settings tabs"
-              style={{
-                display: "flex",
-                gap: "20px",
-                borderBottom: "1px solid var(--border, #e2e8f0)",
-                marginBottom: "20px",
-              }}
-            >
-              {[
-                { key: "account", label: "Account" },
-                { key: "accessibility", label: "Accessibility" },
-              ].map((tab) => {
-                const active = settingsTab === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setSettingsTab(tab.key)}
-                    style={{
-                      padding: "10px 2px",
-                      background: "transparent",
-                      border: "none",
-                      borderBottom: active
-                        ? "2px solid var(--ink)"
-                        : "2px solid transparent",
-                      color: active ? "var(--ink)" : "var(--muted, #64748b)",
-                      fontWeight: active ? 600 : 500,
-                      fontSize: "14px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {settingsTab === "account" && (
-              <>
-                {accountMessage && (
-                  <div
-                    style={{
-                      marginBottom: "14px",
-                      padding: "10px 12px",
-                      borderRadius: "10px",
-                      backgroundColor: "rgba(220, 38, 38, 0.12)",
-                      color: "#dc2626",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {accountMessage}
-                  </div>
-                )}
-
-                {pendingVerificationEmail && (
-                  <div
-                    style={{
-                      marginBottom: "14px",
-                      padding: "10px 12px",
-                      borderRadius: "10px",
-                      backgroundColor: popupHover,
-                      border: `1px solid ${popupBorder}`,
-                      fontSize: "13px",
-                    }}
-                  >
-                    {isEn
-                      ? `Pending verification sent to ${pendingVerificationEmail}. Please check your new email inbox to confirm.`
-                      : `Menunggu konfirmasi ke email baru (${pendingVerificationEmail}). Silakan cek kotak masuk email baru Anda.`}
-                  </div>
-                )}
-
-                {/* Blok Data Akun */}
-                <form onSubmit={handleSaveAccountData}>
-                  <h2 className="title-md" style={{ marginBottom: "4px" }}>
-                    {isEn ? "Account data" : "Data akun"}
-                  </h2>
-                  <p className="muted" style={{ marginBottom: "16px" }}>
-                    {isEn
-                      ? "Your name and nickname appear on the home screen and application."
-                      : "Nama dan panggilan Anda ditampilkan di beranda dan di aplikasi."}
-                  </p>
-
-                  <div className="field">
-                    <label htmlFor="setFullName">
-                      {isEn ? "Full name (required)" : "Nama lengkap (wajib)"}
-                    </label>
-                    <input
-                      id="setFullName"
-                      type="text"
-                      required
-                      value={editFullName}
-                      onChange={(e) => setEditFullName(e.target.value)}
-                      className="control"
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="setNickname">
-                      {isEn ? "Nickname (optional)" : "Nama panggilan (opsional)"}
-                    </label>
-                    <input
-                      id="setNickname"
-                      type="text"
-                      value={editNickname}
-                      onChange={(e) => setEditNickname(e.target.value)}
-                      placeholder={isEn ? "How should we greet you?" : "Bagaimana kami menyapa Anda?"}
-                      className="control"
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="setPhone">
-                      {isEn ? "Phone number (optional)" : "Nomor telepon (opsional)"}
-                    </label>
-                    <input
-                      id="setPhone"
-                      type="text"
-                      value={editPhone}
-                      onChange={(e) => setEditPhone(e.target.value)}
-                      placeholder="0812-3456-7890"
-                      className="control"
-                    />
-                    <div className="visit-meta" style={{ marginTop: "6px" }}>
-                      {isEn ? "Only visible to you." : "Hanya dapat dilihat oleh Anda."}
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "flex-start" }}>
-                    <button
-                      type="submit"
-                      disabled={savingAccount || !hasAccountDataChanges}
-                      className="btn btn-primary"
-                      style={{
-                        opacity: savingAccount || !hasAccountDataChanges ? 0.55 : 1,
-                        cursor: savingAccount || !hasAccountDataChanges ? "not-allowed" : "pointer",
-                      }}
-                    >
-                      {savingAccount
-                        ? isEn
-                          ? "Saving..."
-                          : "Menyimpan..."
-                        : isEn
-                        ? "Save Changes"
-                        : "Simpan Perubahan"}
-                    </button>
-                  </div>
-                </form>
-
-                {/* Blok Email */}
-                <div
-                  style={{
-                    marginTop: "24px",
-                    paddingTop: "20px",
-                    borderTop: "1px solid var(--border, #e2e8f0)",
-                    display: "flex",
-                    alignItems: "flex-start",
-                    justifyContent: "space-between",
-                    gap: "12px",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: "15px" }}>Email</div>
-                    <div className="muted" style={{ marginTop: "4px", marginBottom: "12px" }}>
-                      {editEmail || user?.email || "-"}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleOpenEmailModal}
-                      className="btn btn-secondary"
-                    >
-                      {isEn ? "Change email" : "Ubah email"}
-                    </button>
-                  </div>
-
-                  <span
-                    className="badge"
-                    style={{
-                      padding: "5px 10px",
-                      fontSize: "12px",
-                    }}
-                  >
-                    {pendingVerificationEmail
-                      ? isEn
-                        ? "Pending verification"
-                        : "Menunggu verifikasi"
-                      : isEn
-                      ? "✓ Verified"
-                      : "✓ Terverifikasi"}
-                  </span>
-                </div>
-
-                {/* Blok Kata Sandi */}
-                <div
-                  style={{
-                    marginTop: "24px",
-                    paddingTop: "20px",
-                    borderTop: "1px solid var(--border, #e2e8f0)",
-                  }}
-                >
-                  <div style={{ fontWeight: 700, fontSize: "15px" }}>
-                    {isEn ? "Password" : "Kata sandi"}
-                  </div>
-                  <p className="muted" style={{ marginTop: "4px", marginBottom: "12px" }}>
-                    {isEn
-                      ? "Use a combination of letters and numbers, at least 8 characters."
-                      : "Gunakan kombinasi huruf dan angka, minimal 8 karakter."}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleOpenPasswordModal}
-                    className="btn btn-secondary"
-                  >
-                    {isEn ? "Change password" : "Ubah kata sandi"}
-                  </button>
-                </div>
-
-                {/* Blok Hapus Akun */}
-                <div
-                  style={{
-                    marginTop: "24px",
-                    paddingTop: "20px",
-                    borderTop: "1px solid var(--border, #e2e8f0)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "12px",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: "14px" }}>
-                      {isEn ? "Delete Account" : "Hapus Akun"}
-                    </div>
-                    <div className="visit-meta">
-                      {isEn
-                        ? "Permanently remove your account and all saved records."
-                        : "Hapus akun dan seluruh catatan Anda secara permanen."}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteAccountConfirmOpen(true)}
-                    className="btn btn-danger"
-                  >
-                    {isEn ? "Delete Account" : "Hapus Akun"}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {settingsTab === "accessibility" && (
-              <div className="grid-2">
-                <div className="stat-card">
-                  <div className="stat-label" style={{ marginBottom: "8px" }}>
-                    {isEn ? "Theme" : "Tema"}
-                  </div>
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    {[
-                      { key: "system", label: isEn ? "System" : "Sistem" },
-                      { key: "light", label: isEn ? "Light" : "Terang" },
-                      { key: "dark", label: isEn ? "Dark" : "Gelap" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() => applyTheme(opt.key)}
-                        className={theme === opt.key ? "btn btn-primary" : "btn btn-secondary"}
-                        style={{ padding: "6px 12px", fontSize: "13px" }}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="stat-card">
-                  <div className="stat-label" style={{ marginBottom: "8px" }}>
-                    {isEn ? "Language" : "Bahasa"}
-                  </div>
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      onClick={() => handleChangeLang("id")}
-                      className={lang === "id" ? "btn btn-primary" : "btn btn-secondary"}
-                      style={{ padding: "6px 12px", fontSize: "13px" }}
-                    >
-                      Indonesia
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleChangeLang("en")}
-                      className={lang === "en" ? "btn btn-primary" : "btn btn-secondary"}
-                      style={{ padding: "6px 12px", fontSize: "13px" }}
-                    >
-                      English
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          <SettingsPanel
+            isEn={isEn}
+            settingsTab={settingsTab}
+            onChangeTab={setSettingsTab}
+            accountMessage={accountMessage}
+            pendingVerificationEmail={pendingVerificationEmail}
+            editFullName={editFullName}
+            onChangeFullName={setEditFullName}
+            editNickname={editNickname}
+            onChangeNickname={setEditNickname}
+            editPhone={editPhone}
+            onChangePhone={setEditPhone}
+            editEmail={editEmail}
+            userEmail={user?.email}
+            savingAccount={savingAccount}
+            hasAccountDataChanges={hasAccountDataChanges}
+            onSaveAccountData={handleSaveAccountData}
+            onOpenEmailModal={handleOpenEmailModal}
+            onOpenPasswordModal={handleOpenPasswordModal}
+            onOpenDeleteAccount={() => setDeleteAccountConfirmOpen(true)}
+            theme={theme}
+            onApplyTheme={applyTheme}
+            lang={lang}
+            onChangeLang={handleChangeLang}
+            popupHover={popupHover}
+            popupBorder={popupBorder}
+          />
         )}
 
         {showForm && (activeSection === "home" || activeSection === "history") && (
