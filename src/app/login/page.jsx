@@ -109,6 +109,12 @@ export default function LoginPage() {
             />
           </div>
 
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "-4px", marginBottom: "12px" }}>
+            <Link href="/forgot-password" style={{ color: "var(--accent)", fontSize: "13px", fontWeight: 600 }}>
+              Lupa kata sandi?
+            </Link>
+          </div>
+
           <button
             type="submit"
             disabled={submitting}

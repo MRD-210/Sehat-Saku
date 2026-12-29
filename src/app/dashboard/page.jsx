@@ -4,6 +4,13 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import {
+  loadAndMigrateUserProfile,
+  saveProfileFields,
+  uploadProfileAvatar,
+  removeProfileAvatar,
+  saveMedicationPreferences,
+} from "../../services/profile-service";
+import {
   listRecordsByType,
   createRecordByType,
   deleteRecordByType,
@@ -18,9 +25,16 @@ import {
 import ConfirmModal from "../../components/ConfirmModal";
 import SmartAlert from "../../components/SmartAlert";
 import ToastPopup from "../../components/ToastPopup";
-import DashboardSidebar from "../../components/dashboard/DahboardSidebar";
+import DashboardSidebar from "../../components/dashboard/DashboardSidebar";
 import AccountModals from "../../components/dashboard/AccountModals";
 import SettingsPanel from "../../components/dashboard/SettingsPanel";
+
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 function getTimeGreeting(lang = "id", date = new Date()) {
   const hour = date.getHours();
@@ -142,6 +156,7 @@ export default function DashboardPage() {
   const [nicknameInput, setNicknameInput] = useState("");
   const [nicknamePopupOpen, setNicknamePopupOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarPath, setAvatarPath] = useState(null);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [nowClock, setNowClock] = useState(() => new Date());
 
@@ -153,6 +168,27 @@ export default function DashboardPage() {
 
   // Navigasi: home | history | documents | medications | allergies | conditions | vitals | emergency | settings
   const [activeSection, setActiveSection] = useState("home");
+
+  // Support deep links from the legacy /dashboard/documents and /dashboard/records routes.
+  useEffect(() => {
+    const requestedSection = new URLSearchParams(window.location.search).get("section");
+    const validSections = [
+      "home",
+      "history",
+      "documents",
+      "medications",
+      "allergies",
+      "conditions",
+      "vitals",
+      "emergency",
+      "settings",
+    ];
+
+    if (validSections.includes(requestedSection)) {
+      setActiveSection(requestedSection);
+    }
+  }, []);
+
   const [settingsTab, setSettingsTab] = useState("account");
 
   // Form pengaturan akun di tab Account
@@ -194,6 +230,13 @@ export default function DashboardPage() {
   const [visitCategoryFilter, setVisitCategoryFilter] = useState("ALL");
   const [visitPage, setVisitPage] = useState(1);
   const [selectedVisit, setSelectedVisit] = useState(null);
+  const [editingVisitId, setEditingVisitId] = useState(null);
+  const [editVisitDate, setEditVisitDate] = useState("");
+  const [editVisitType, setEditVisitType] = useState("Visit");
+  const [editVisitReason, setEditVisitReason] = useState("");
+  const [editVisitFacility, setEditVisitFacility] = useState("");
+  const [editVisitSummary, setEditVisitSummary] = useState("");
+  const [editVisitFollowUp, setEditVisitFollowUp] = useState("");
 
   // Obat / Alergi / Kondisi
   const [records, setRecords] = useState([]);
@@ -219,6 +262,9 @@ export default function DashboardPage() {
   const [editStatusOrSeverity, setEditStatusOrSeverity] = useState("unknown");
   const [editNotesValue, setEditNotesValue] = useState("");
   const [editReminderValue, setEditReminderValue] = useState("08:00");
+  const [editDosageValue, setEditDosageValue] = useState("");
+  const [editFrequencyValue, setEditFrequencyValue] = useState("");
+  const [editReactionValue, setEditReactionValue] = useState("");
 
   // Dokumen
   const [docs, setDocs] = useState([]);
@@ -228,10 +274,11 @@ export default function DashboardPage() {
   const [docTypeFilter, setDocTypeFilter] = useState("ALL");
   const [docTitle, setDocTitle] = useState("");
   const [docFile, setDocFile] = useState(null);
+  const [docVisitId, setDocVisitId] = useState("");
 
   // Tanda Vital Mandiri + Edit
   const [vitals, setVitals] = useState([]);
-  const [vitalDate, setVitalDate] = useState(new Date().toISOString().slice(0, 10));
+  const [vitalDate, setVitalDate] = useState(getLocalDateString());
   const [systolic, setSystolic] = useState("");
   const [diastolic, setDiastolic] = useState("");
   const [heartRate, setHeartRate] = useState("");
@@ -270,7 +317,7 @@ export default function DashboardPage() {
   // Form tambah catatan kunjungan
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
+  const [visitDate, setVisitDate] = useState(getLocalDateString());
   const [nextFollowUpDate, setNextFollowUpDate] = useState("");
   const [facilityName, setFacilityName] = useState("");
   const [visitType, setVisitType] = useState("Visit");
@@ -279,6 +326,69 @@ export default function DashboardPage() {
 
   const isEn = lang === "en";
   const pageSize = 5;
+
+  useEffect(() => {
+    if (!user?.id || typeof window === "undefined" || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+
+    const currentTime = `${String(nowClock.getHours()).padStart(2, "0")}:${String(
+      nowClock.getMinutes()
+    ).padStart(2, "0")}`;
+    const today = getLocalDateString(nowClock);
+
+    for (const medication of summaryMeds) {
+      const reminder = medReminderMap[medication.id];
+      if (!reminder || reminder !== currentTime || medication.status === "stopped") continue;
+
+      const notifiedKey = `ss-med-notified-${user.id}-${medication.id}`;
+      if (localStorage.getItem(notifiedKey) === today) continue;
+
+      localStorage.setItem(notifiedKey, today);
+      try {
+        new Notification("Pengingat obat Sehat Saku", {
+          body: "Periksa jadwal obat yang Anda catat di aplikasi Sehat Saku.",
+          tag: `sehat-saku-med-${medication.id}-${today}`,
+        });
+      } catch {
+        // Browser notification is optional; the reminder remains visible in the dashboard.
+      }
+    }
+  }, [nowClock, user, summaryMeds, medReminderMap]);
+
+  async function handleEnableMedicationNotifications() {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      showToast(
+        isEn
+          ? "This browser does not support notifications."
+          : "Browser ini tidak mendukung notifikasi.",
+        "error"
+      );
+      return;
+    }
+
+    if (Notification.permission === "granted") {
+      showToast(isEn ? "Browser notifications are already enabled." : "Notifikasi browser sudah aktif.");
+      return;
+    }
+
+    let permission = "denied";
+    try {
+      permission = await Notification.requestPermission();
+    } catch {
+      permission = "denied";
+    }
+    if (permission === "granted") {
+      setNowClock(new Date());
+      showToast(isEn ? "Medication reminders are enabled while this app is open." : "Pengingat obat aktif selama aplikasi terbuka.");
+    } else {
+      showToast(
+        isEn
+          ? "Notification permission was not granted. You can still see reminder times in the dashboard."
+          : "Izin notifikasi belum diberikan. Jadwal tetap dapat dilihat di dashboard.",
+        "error"
+      );
+    }
+  }
 
   function showToast(message, type = "info") {
     setToast({ message, type, id: Date.now() });
@@ -307,15 +417,6 @@ export default function DashboardPage() {
       }
     }
     window.addEventListener("ss-lang-change", handleLangEvent);
-
-    try {
-      const rawTaken = localStorage.getItem("ss-med-taken");
-      if (rawTaken) setTakenMap(JSON.parse(rawTaken));
-      const rawRem = localStorage.getItem("ss-med-reminders");
-      if (rawRem) setMedReminderMap(JSON.parse(rawRem));
-    } catch {
-      // ignore
-    }
 
     return () => {
       clearInterval(timer);
@@ -365,51 +466,94 @@ export default function DashboardPage() {
     return () => observer.disconnect();
   }, [loading, activeSection, deleteTarget, deleteAccountConfirmOpen, deleteAccountPasswordOpen]);
 
-  function applyTheme(nextTheme) {
+  async function applyTheme(nextTheme, shouldPersist = true) {
+    if (!["light", "dark", "system"].includes(nextTheme)) return;
     setTheme(nextTheme);
     localStorage.setItem("ss-theme", nextTheme);
-    if (nextTheme === "system") {
-      const prefersDark =
-        typeof window !== "undefined" &&
-        window.matchMedia &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.setAttribute("data-theme", prefersDark ? "dark" : "light");
-    } else {
-      document.documentElement.setAttribute("data-theme", nextTheme);
+    const prefersDark =
+      nextTheme === "system" &&
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.setAttribute(
+      "data-theme",
+      nextTheme === "system" ? (prefersDark ? "dark" : "light") : nextTheme
+    );
+
+    if (shouldPersist && user?.id) {
+      const { error } = await saveProfileFields(user.id, { theme: nextTheme });
+      if (error) {
+        showToast(isEn ? "Theme could not be synced to your account." : "Tema belum tersinkronisasi ke akun.", "error");
+        return;
+      }
     }
     showToast(
       nextTheme === "dark"
-        ? isEn
-          ? "Dark theme enabled."
-          : "Tema gelap aktif."
+        ? isEn ? "Dark theme enabled." : "Tema gelap aktif."
         : nextTheme === "system"
-        ? isEn
-          ? "System theme enabled."
-          : "Tema sistem aktif."
-        : isEn
-        ? "Light theme enabled."
-        : "Tema terang aktif."
+        ? isEn ? "System theme enabled." : "Tema sistem aktif."
+        : isEn ? "Light theme enabled." : "Tema terang aktif."
     );
   }
 
-  function handleChangeLang(next) {
+  async function handleChangeLang(next) {
+    if (!["id", "en"].includes(next)) return;
     setLang(next);
     localStorage.setItem("ss-lang", next);
     window.dispatchEvent(new CustomEvent("ss-lang-change", { detail: next }));
+    if (user?.id) {
+      const { error } = await saveProfileFields(user.id, { language: next });
+      if (error) {
+        showToast(next === "en" ? "Language could not be synced to your account." : "Bahasa belum tersinkronisasi ke akun.", "error");
+        return;
+      }
+    }
     showToast(next === "en" ? "Language set to English." : "Bahasa diubah ke Indonesia.");
   }
 
+  async function persistMedicationPreferenceState(nextReminders, nextTaken) {
+    if (!user?.id) return { error: new Error("Sesi pengguna tidak tersedia.") };
+    localStorage.setItem(`ss-med-reminders-${user.id}`, JSON.stringify(nextReminders));
+    localStorage.setItem(`ss-med-taken-${user.id}`, JSON.stringify(nextTaken));
+    return saveMedicationPreferences(user.id, {
+      reminders: nextReminders,
+      taken: nextTaken,
+    });
+  }
+
   async function loadEmergencyAndSummaryData(uid) {
-    setBloodType(localStorage.getItem(`ss-blood-${uid}`) || "");
-    setEmergencyContactName(localStorage.getItem(`ss-ec-name-${uid}`) || "");
-    setEmergencyContactPhone(localStorage.getItem(`ss-ec-phone-${uid}`) || "");
-    setEmergencyNotes(localStorage.getItem(`ss-ec-notes-${uid}`) || "");
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("blood_type, emergency_contact_name, emergency_contact_phone, emergency_notes")
+      .eq("id", uid)
+      .maybeSingle();
+
+    if (profileError) {
+      setErrorInfo({
+        message: isEn ? "Emergency information could not be loaded." : "Informasi darurat gagal dimuat.",
+        solution: isEn ? "Check your connection and profile database migration." : "Periksa koneksi dan migration tabel profil.",
+        isSystemError: true,
+      });
+    } else {
+      setBloodType(profile?.blood_type || "");
+      setEmergencyContactName(profile?.emergency_contact_name || "");
+      setEmergencyContactPhone(profile?.emergency_contact_phone || "");
+      setEmergencyNotes(profile?.emergency_notes || "");
+    }
 
     const [aRes, mRes, cRes] = await Promise.all([
       listRecordsByType("allergies", uid),
       listRecordsByType("medications", uid),
       listRecordsByType("conditions", uid),
     ]);
+    if (aRes.error || mRes.error || cRes.error) {
+      setErrorInfo({
+        message: isEn ? "Some health summary data could not be loaded." : "Sebagian ringkasan kesehatan gagal dimuat.",
+        solution: [aRes.error, mRes.error, cRes.error].find(Boolean)?.message ||
+          (isEn ? "Check table access and RLS policies." : "Periksa akses tabel dan kebijakan RLS di Supabase."),
+        isSystemError: true,
+      });
+    }
     setSummaryAllergies(aRes.data || []);
     setSummaryMeds(mRes.data || []);
     setSummaryConditions(cRes.data || []);
@@ -420,15 +564,9 @@ export default function DashboardPage() {
     try {
       const saved = localStorage.getItem(`ss-vitals-${uid}`);
       localList = saved ? JSON.parse(saved) : [];
+      if (!Array.isArray(localList)) localList = [];
     } catch {
       localList = [];
-    }
-
-    const localTimeById = {};
-    for (const item of localList) {
-      if (item?.id && item?.submitted_at) {
-        localTimeById[item.id] = item.submitted_at;
-      }
     }
 
     const { data, error } = await supabase
@@ -437,89 +575,194 @@ export default function DashboardPage() {
       .eq("user_id", uid)
       .order("recorded_date", { ascending: false });
 
-    if (!error && Array.isArray(data)) {
-      const merged = data.map((row) => ({
-        ...row,
-        submitted_at: row.submitted_at || row.created_at || localTimeById[row.id] || null,
-      }));
-      setVitals(merged);
-      localStorage.setItem(`ss-vitals-${uid}`, JSON.stringify(merged));
+    if (error) {
+      setErrorInfo({
+        message: isEn ? "Vital signs could not be loaded from the server." : "Tanda vital gagal dimuat dari server.",
+        solution: isEn ? "Check that the vital_signs table and its RLS policies are installed." : "Pastikan tabel vital_signs dan kebijakan RLS sudah terpasang.",
+        isSystemError: true,
+      });
+      setVitals(localList);
       return;
     }
 
-    setVitals(localList);
+    let serverRows = Array.isArray(data) ? data : [];
+
+    // Import old browser-only vital records once the server table is available and empty.
+    if (serverRows.length === 0 && localList.length > 0) {
+      const legacyRows = localList.map((item) => ({
+        user_id: uid,
+        recorded_date: item.recorded_date || getLocalDateString(),
+        submitted_at: item.submitted_at || item.created_at || new Date().toISOString(),
+        systolic: item.systolic ?? null,
+        diastolic: item.diastolic ?? null,
+        heart_rate: item.heart_rate ?? null,
+        weight_kg: item.weight_kg ?? null,
+        temperature_c: item.temperature_c ?? null,
+        notes: item.notes || null,
+      }));
+      const { data: migratedRows, error: migrationError } = await supabase
+        .from("vital_signs")
+        .insert(legacyRows)
+        .select("*");
+
+      if (migrationError) {
+        setErrorInfo({
+          message: isEn ? "Older vital records could not be transferred to your account." : "Tanda vital lama belum berhasil dipindahkan ke akun.",
+          solution: isEn ? migrationError.message : "Periksa kolom dan kebijakan tabel vital_signs di Supabase.",
+          isSystemError: true,
+        });
+        setVitals(localList);
+        return;
+      }
+      serverRows = migratedRows || [];
+    }
+
+    const sortedRows = [...serverRows].sort((a, b) =>
+      String(b.recorded_date || "").localeCompare(String(a.recorded_date || ""))
+    );
+    setVitals(sortedRows);
+    localStorage.setItem(`ss-vitals-${uid}`, JSON.stringify(sortedRows));
   }
 
   async function loadDashboardData(currentUser) {
     setErrorInfo(null);
-    const savedPhone = localStorage.getItem(`ss-phone-${currentUser.id}`) || "";
-    setPhoneNumber(savedPhone);
-    setAvatarUrl(localStorage.getItem(`ss-avatar-${currentUser.id}`) || "");
 
-    const savedNick = (localStorage.getItem(`ss-nickname-${currentUser.id}`) || "").trim();
+    const profileResult = await loadAndMigrateUserProfile(currentUser.id, currentUser);
+    if (profileResult.error) {
+      setErrorInfo({
+        message: isEn ? "Account profile could not be synchronized." : "Profil akun belum berhasil disinkronkan.",
+        solution: profileResult.error.message || (isEn ? "Check your profile migration and Supabase permissions." : "Periksa migration profil dan izin Supabase."),
+        isSystemError: true,
+      });
+    }
+
+    const profile = profileResult.profile || {};
+    const savedNick = (profile.nickname || "").trim();
+    const savedPhone = profile.phone || "";
+    setProfileName(profile.full_name || currentUser.user_metadata?.full_name || currentUser.email || "");
+    setNickname(savedNick);
+    setNicknameInput(savedNick);
+    setPhoneNumber(savedPhone);
+    setAvatarPath(profile.avatar_path || null);
+    setAvatarUrl(profileResult.avatarUrl || "");
+    setBloodType(profile.blood_type || "");
+    setEmergencyContactName(profile.emergency_contact_name || "");
+    setEmergencyContactPhone(profile.emergency_contact_phone || "");
+    setEmergencyNotes(profile.emergency_notes || "");
+
     const wasAsked = localStorage.getItem(`ss-nickname-asked-${currentUser.id}`) === "1";
     if (savedNick) {
-      setNickname(savedNick);
-      setNicknameInput(savedNick);
       setNicknamePopupOpen(false);
+      localStorage.setItem(`ss-nickname-asked-${currentUser.id}`, "1");
     } else if (!wasAsked) {
-      setNickname("");
-      setNicknameInput("");
       setNicknamePopupOpen(true);
     }
 
-    try {
-      const savedFollow = localStorage.getItem(`ss-followup-${currentUser.id}`);
-      if (savedFollow) setFollowUpMap(JSON.parse(savedFollow));
-    } catch {
-      // ignore
-    }
+    const nextTheme = ["light", "dark", "system"].includes(profile.theme) ? profile.theme : "light";
+    const nextLanguage = ["id", "en"].includes(profile.language) ? profile.language : "id";
+    setTheme(nextTheme);
+    setLang(nextLanguage);
+    localStorage.setItem("ss-theme", nextTheme);
+    localStorage.setItem("ss-lang", nextLanguage);
+    const prefersDark =
+      nextTheme === "system" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.setAttribute(
+      "data-theme",
+      nextTheme === "system" ? (prefersDark ? "dark" : "light") : nextTheme
+    );
+
+    const medicationPreferences = profile.medication_preferences || {};
+    const nextReminders =
+      medicationPreferences.reminders && typeof medicationPreferences.reminders === "object"
+        ? medicationPreferences.reminders
+        : {};
+    const nextTaken =
+      medicationPreferences.taken && typeof medicationPreferences.taken === "object"
+        ? medicationPreferences.taken
+        : {};
+    setMedReminderMap(nextReminders);
+    setTakenMap(nextTaken);
+    localStorage.setItem(`ss-med-reminders-${currentUser.id}`, JSON.stringify(nextReminders));
+    localStorage.setItem(`ss-med-taken-${currentUser.id}`, JSON.stringify(nextTaken));
+
+    const legacyFollowUp = (() => {
+      try {
+        const raw = localStorage.getItem(`ss-followup-${currentUser.id}`);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    })();
 
     const [
-      profileRes,
       visitsRes,
       visitsCountRes,
       docsCountRes,
       medsCountRes,
       allergiesCountRes,
     ] = await Promise.all([
-      supabase.from("profiles").select("full_name").eq("id", currentUser.id).maybeSingle(),
       supabase
         .from("medical_visits")
-        .select("id, visit_date, facility_name, visit_type, reason, summary, created_at")
+        .select("id, visit_date, follow_up_date, facility_name, visit_type, reason, summary, created_at")
         .eq("user_id", currentUser.id)
         .order("visit_date", { ascending: false }),
-      supabase
-        .from("medical_visits")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", currentUser.id),
-      supabase
-        .from("documents")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", currentUser.id),
-      supabase
-        .from("medications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", currentUser.id),
-      supabase
-        .from("allergies")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", currentUser.id),
+      supabase.from("medical_visits").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id),
+      supabase.from("documents").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id),
+      supabase.from("medications").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id),
+      supabase.from("allergies").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id),
     ]);
 
     if (visitsRes.error) {
       setErrorInfo({
         message: isEn ? "Failed to load health records." : "Gagal memuat catatan kesehatan.",
-        solution: isEn ? "Reload the page and try again." : "Muat ulang halaman lalu coba lagi.",
+        solution: visitsRes.error.message || (isEn ? "Reload the page and try again." : "Muat ulang halaman lalu coba lagi."),
         isSystemError: true,
       });
+      setAllVisits([]);
+      setFollowUpMap({});
     } else {
-      setAllVisits(visitsRes.data || []);
+      const visitRows = visitsRes.data || [];
+      const followUpEntries = [];
+      for (const visit of visitRows) {
+        let followUpDate = visit.follow_up_date || null;
+        if (!followUpDate && legacyFollowUp[visit.id]) {
+          const { error: followUpError } = await supabase
+            .from("medical_visits")
+            .update({ follow_up_date: legacyFollowUp[visit.id] })
+            .eq("id", visit.id)
+            .eq("user_id", currentUser.id);
+          if (!followUpError) followUpDate = legacyFollowUp[visit.id];
+        }
+        if (followUpDate) followUpEntries.push([visit.id, followUpDate]);
+      }
+      const followUpRecord = Object.fromEntries(followUpEntries);
+      setFollowUpMap(followUpRecord);
+      setAllVisits(visitRows.map((visit) => ({
+        ...visit,
+        follow_up_date: visit.follow_up_date || followUpRecord[visit.id] || null,
+      })));
+      localStorage.removeItem(`ss-followup-${currentUser.id}`);
     }
 
     const resolvedName =
-      profileRes.data?.full_name || currentUser.user_metadata?.full_name || currentUser.email || "";
+      profile.full_name || currentUser.user_metadata?.full_name || currentUser.email || "";
     const resolvedEmail = currentUser.email || "";
+    const pendingEmailStorageKey = `ss-pending-email-${currentUser.id}`;
+    const storedPendingEmail =
+      localStorage.getItem(pendingEmailStorageKey) || "";
+    const emailChangeCompleted =
+      storedPendingEmail &&
+      storedPendingEmail.trim().toLowerCase() === resolvedEmail.trim().toLowerCase();
+
+    if (emailChangeCompleted) {
+      localStorage.removeItem(pendingEmailStorageKey);
+      setPendingVerificationEmail("");
+    } else {
+      setPendingVerificationEmail(storedPendingEmail);
+    }
+
     setProfileName(resolvedName);
     setEditFullName(resolvedName);
     setEditNickname(savedNick);
@@ -540,6 +783,14 @@ export default function DashboardPage() {
       allergies: allergiesCountRes.count ?? 0,
     });
 
+    if (visitsCountRes.error || docsCountRes.error || medsCountRes.error || allergiesCountRes.error) {
+      setErrorInfo({
+        message: isEn ? "Some dashboard totals could not be loaded." : "Sebagian jumlah ringkasan dashboard gagal dimuat.",
+        solution: isEn ? "Check table access and RLS policies." : "Periksa akses tabel dan kebijakan RLS di Supabase.",
+        isSystemError: true,
+      });
+    }
+
     await Promise.all([loadVitalsData(currentUser.id), loadEmergencyAndSummaryData(currentUser.id)]);
   }
 
@@ -551,7 +802,15 @@ export default function DashboardPage() {
       setLoadingDocs(true);
       const { data, error } = await listDocuments(uid);
       setLoadingDocs(false);
-      if (!error) setDocs(data || []);
+      if (error) {
+        setErrorInfo({
+          message: isEn ? "Documents could not be loaded." : "Dokumen gagal dimuat.",
+          solution: error.message,
+          isSystemError: true,
+        });
+      } else {
+        setDocs(data || []);
+      }
     } else if (
       section === "medications" ||
       section === "allergies" ||
@@ -560,7 +819,15 @@ export default function DashboardPage() {
       setLoadingRecords(true);
       const { data, error } = await listRecordsByType(section, uid);
       setLoadingRecords(false);
-      if (!error) setRecords(data || []);
+      if (error) {
+        setErrorInfo({
+          message: isEn ? "Entries could not be loaded." : "Catatan gagal dimuat.",
+          solution: error.message,
+          isSystemError: true,
+        });
+      } else {
+        setRecords(data || []);
+      }
     } else if (section === "vitals") {
       await loadVitalsData(uid);
     } else if (section === "emergency") {
@@ -586,6 +853,40 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
+
+    const { data: authListener } = supabase?.auth.onAuthStateChange(
+      (event, session) => {
+        if (!active || !session?.user) return;
+        if (event !== "USER_UPDATED" && event !== "SIGNED_IN") return;
+
+        const authUser = session.user;
+        setUser(authUser);
+
+        const pendingKey = `ss-pending-email-${authUser.id}`;
+        const pendingEmail = localStorage.getItem(pendingKey) || "";
+        const confirmedEmail = (authUser.email || "").trim().toLowerCase();
+
+        if (
+          pendingEmail &&
+          pendingEmail.trim().toLowerCase() === confirmedEmail
+        ) {
+          localStorage.removeItem(pendingKey);
+          setPendingVerificationEmail("");
+          setEditEmail(authUser.email || "");
+          setEmailInputValue(authUser.email || "");
+          setInitialAccountSnapshot((previous) => ({
+            ...previous,
+            email: authUser.email || "",
+          }));
+          setAccountMessage(
+            isEn
+              ? "Your email address has been updated."
+              : "Alamat email akun berhasil diperbarui."
+          );
+        }
+      }
+    ) || { subscription: null };
+
     async function init() {
       if (!isSupabaseConfigured || !supabase) {
         setErrorInfo({
@@ -596,20 +897,52 @@ export default function DashboardPage() {
         setLoading(false);
         return;
       }
-      const { data } = await supabase.auth.getSession();
+      const { data: sessionData } = await supabase.auth.getSession();
       if (!active) return;
-      const sessionUser = data?.session?.user;
+      const sessionUser = sessionData?.session?.user;
       if (!sessionUser) {
         router.replace("/login");
         return;
       }
-      setUser(sessionUser);
-      await loadDashboardData(sessionUser);
+
+      // getSession() reads the locally stored session. getUser() asks
+      // Supabase Auth for the current server-side user record, which is
+      // important after an email change has been confirmed.
+      const { data: freshUserData, error: freshUserError } =
+        await supabase.auth.getUser();
+      if (!active) return;
+      const currentAuthUser = freshUserData?.user || sessionUser;
+
+      if (freshUserError) {
+        console.warn("Could not refresh the authenticated user:", freshUserError.message);
+      }
+
+      setUser(currentAuthUser);
+      await loadDashboardData(currentAuthUser);
+
+      const requestedSection = new URLSearchParams(window.location.search).get("section");
+      const allowedSections = [
+        "home",
+        "history",
+        "documents",
+        "medications",
+        "allergies",
+        "conditions",
+        "vitals",
+        "emergency",
+        "settings",
+      ];
+      if (requestedSection && allowedSections.includes(requestedSection)) {
+        setActiveSection(requestedSection);
+        await loadSectionData(requestedSection, currentAuthUser.id);
+      }
+
       if (active) setLoading(false);
     }
     init();
     return () => {
       active = false;
+      authListener?.subscription?.unsubscribe();
     };
   }, [router]);
 
@@ -651,11 +984,21 @@ export default function DashboardPage() {
     setAccountMessage("");
   }
 
-  function handleSaveNicknamePopup(e) {
+  async function handleSaveNicknamePopup(e) {
     e.preventDefault();
     if (!user) return;
     const cleaned = nicknameInput.trim();
     if (!cleaned) return;
+
+    setSavingAccount(true);
+    const { error } = await saveProfileFields(user.id, { nickname: cleaned });
+    setSavingAccount(false);
+
+    if (error) {
+      setAccountMessage(isEn ? "Nickname could not be saved to your account." : "Nama panggilan belum berhasil disimpan ke akun.");
+      return;
+    }
+
     setNickname(cleaned);
     setEditNickname(cleaned);
     setInitialAccountSnapshot((prev) => ({ ...prev, nickname: cleaned }));
@@ -671,31 +1014,51 @@ export default function DashboardPage() {
     localStorage.setItem(`ss-nickname-asked-${user.id}`, "1");
   }
 
-  function handleAvatarUpload(e) {
+  async function handleAvatarUpload(e) {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setAccountMessage(isEn ? "Please select an image file." : "Pilih file gambar.");
+
+    setSavingAccount(true);
+    setAccountMessage("");
+    const uploaded = await uploadProfileAvatar(user.id, file);
+    setSavingAccount(false);
+
+    if (uploaded.error || !uploaded.signedUrl) {
+      setAccountMessage(
+        uploaded.error?.message ||
+          (isEn ? "Profile photo could not be saved." : "Foto profil belum berhasil disimpan.")
+      );
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setAccountMessage(isEn ? "Max photo size is 2 MB." : "Ukuran foto maksimal 2 MB.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setAvatarUrl(reader.result);
-        localStorage.setItem(`ss-avatar-${user.id}`, reader.result);
-        showToast(isEn ? "Profile photo updated." : "Foto profil diperbarui.");
+
+    const oldPath = avatarPath;
+    setAvatarPath(uploaded.path);
+    setAvatarUrl(uploaded.signedUrl);
+    localStorage.removeItem(`ss-avatar-${user.id}`);
+
+    if (oldPath && oldPath !== uploaded.path) {
+      const { error: removeError } = await supabase.storage.from("profile-avatars").remove([oldPath]);
+      if (removeError) {
+        showToast(isEn ? "Photo updated; the old file could not be removed." : "Foto diperbarui, tetapi berkas lama belum dapat dihapus.", "error");
+        return;
       }
-    };
-    reader.readAsDataURL(file);
+    }
+    showToast(isEn ? "Profile photo updated." : "Foto profil diperbarui.");
   }
 
-  function handleRemoveAvatar() {
+  async function handleRemoveAvatar() {
     if (!user) return;
+    setSavingAccount(true);
+    const { error } = await removeProfileAvatar(user.id, avatarPath);
+    setSavingAccount(false);
+
+    if (error) {
+      setAccountMessage(error.message || (isEn ? "Profile photo could not be removed." : "Foto profil belum berhasil dihapus."));
+      return;
+    }
+
+    setAvatarPath(null);
     setAvatarUrl("");
     localStorage.removeItem(`ss-avatar-${user.id}`);
     showToast(isEn ? "Profile photo removed." : "Foto profil dihapus.");
@@ -717,15 +1080,19 @@ export default function DashboardPage() {
     setSavingAccount(true);
     setAccountMessage("");
 
-    const { error: profErr } = await supabase
-      .from("profiles")
-      .update({ full_name: trimmedName, updated_at: new Date().toISOString() })
-      .eq("id", user.id);
+    const { error: profErr } = await saveProfileFields(user.id, {
+      full_name: trimmedName,
+      nickname: trimmedNick,
+      phone: trimmedPhone || null,
+    });
 
     setSavingAccount(false);
 
     if (profErr) {
-      setAccountMessage(isEn ? "Failed to update profile." : "Gagal memperbarui profil.");
+      setAccountMessage(
+        profErr.message ||
+          (isEn ? "Failed to update profile." : "Gagal memperbarui profil.")
+      );
       return;
     }
 
@@ -756,9 +1123,9 @@ export default function DashboardPage() {
   function handleSubmitEmailModal(e) {
     e.preventDefault();
     if (!user) return;
-    const nextEmail = emailInputValue.trim();
+    const nextEmail = emailInputValue.trim().toLowerCase();
     if (!nextEmail) return;
-    if (nextEmail === (user.email || "")) {
+    if (nextEmail === (user.email || "").trim().toLowerCase()) {
       setEmailModalOpen(false);
       return;
     }
@@ -830,7 +1197,11 @@ export default function DashboardPage() {
 
     if (pendingSecurityAction.type === "email") {
       const targetEmail = pendingSecurityAction.email;
-      const { error: emailErr } = await supabase.auth.updateUser({ email: targetEmail });
+      const emailRedirectTo = `${window.location.origin}/dashboard?section=settings&emailChanged=1`;
+      const { error: emailErr } = await supabase.auth.updateUser(
+        { email: targetEmail },
+        { emailRedirectTo }
+      );
       setSavingAccount(false);
 
       if (emailErr) {
@@ -838,16 +1209,17 @@ export default function DashboardPage() {
         return;
       }
 
-      setEditEmail(targetEmail);
+      // The current Auth email must remain unchanged in the UI until
+      // Supabase completes the email-confirmation flow.
+      localStorage.setItem(`ss-pending-email-${user.id}`, targetEmail);
       setPendingVerificationEmail(targetEmail);
-      setInitialAccountSnapshot((prev) => ({ ...prev, email: targetEmail }));
       setPasswordPopupOpen(false);
       setConfirmPasswordInput("");
       setPendingSecurityAction(null);
       showToast(
         isEn
-          ? `Verification sent to ${targetEmail}.`
-          : `Verifikasi dikirim ke ${targetEmail}.`
+          ? `Verification instructions were sent for ${targetEmail}. Your account email will change after confirmation is complete.`
+          : `Instruksi verifikasi dikirim untuk ${targetEmail}. Email akun akan berubah setelah seluruh konfirmasi selesai.`
       );
       return;
     }
@@ -936,7 +1308,8 @@ export default function DashboardPage() {
       .from("medical_visits")
       .insert({
         user_id: user.id,
-        visit_date: visitDate,
+        visit_date: visitDate || getLocalDateString(),
+        follow_up_date: nextFollowUpDate || null,
         facility_name: facilityName.trim() || null,
         visit_type: visitType,
         reason: reason.trim(),
@@ -957,9 +1330,7 @@ export default function DashboardPage() {
     }
 
     if (nextFollowUpDate && inserted?.id) {
-      const nextMap = { ...followUpMap, [inserted.id]: nextFollowUpDate };
-      setFollowUpMap(nextMap);
-      localStorage.setItem(`ss-followup-${user.id}`, JSON.stringify(nextMap));
+      setFollowUpMap((prev) => ({ ...prev, [inserted.id]: nextFollowUpDate }));
     }
 
     setFacilityName("");
@@ -969,6 +1340,71 @@ export default function DashboardPage() {
     setShowForm(false);
     showToast(isEn ? "Health record saved." : "Catatan kesehatan tersimpan.");
     await loadDashboardData(user);
+  }
+
+  function startEditVisit(item) {
+    if (!item) return;
+    setEditingVisitId(item.id);
+    setEditVisitDate(item.visit_date || getLocalDateString());
+    setEditVisitType(item.visit_type || "Visit");
+    setEditVisitReason(item.reason || "");
+    setEditVisitFacility(item.facility_name || "");
+    setEditVisitSummary(item.summary || "");
+    setEditVisitFollowUp(item.follow_up_date || followUpMap[item.id] || "");
+  }
+
+  async function handleSaveEditedVisit(e) {
+    e.preventDefault();
+    if (!user || !supabase || !selectedVisit || editingVisitId !== selectedVisit.id) return;
+    if (!editVisitReason.trim()) {
+      setErrorInfo({
+        message: isEn ? "Record title is required." : "Judul catatan wajib diisi.",
+        solution: isEn ? "Enter a title before saving." : "Masukkan judul catatan sebelum menyimpan.",
+        isSystemError: false,
+      });
+      return;
+    }
+
+    const updatedFields = {
+      visit_date: editVisitDate || getLocalDateString(),
+      visit_type: editVisitType,
+      reason: editVisitReason.trim(),
+      facility_name: editVisitFacility.trim() || null,
+      summary: editVisitSummary.trim() || null,
+      follow_up_date: editVisitFollowUp || null,
+      updated_at: new Date().toISOString(),
+    };
+
+    setSaving(true);
+    const { error } = await supabase
+      .from("medical_visits")
+      .update(updatedFields)
+      .eq("id", selectedVisit.id)
+      .eq("user_id", user.id);
+    setSaving(false);
+
+    if (error) {
+      setErrorInfo({
+        message: isEn ? "Health record could not be updated." : "Catatan kesehatan belum berhasil diperbarui.",
+        solution: error.message,
+        isSystemError: true,
+      });
+      return;
+    }
+
+    const updatedVisit = { ...selectedVisit, ...updatedFields };
+    setSelectedVisit(updatedVisit);
+    setAllVisits((prev) =>
+      prev.map((visit) => (visit.id === updatedVisit.id ? updatedVisit : visit))
+    );
+    setFollowUpMap((prev) => {
+      const next = { ...prev };
+      if (updatedFields.follow_up_date) next[updatedVisit.id] = updatedFields.follow_up_date;
+      else delete next[updatedVisit.id];
+      return next;
+    });
+    setEditingVisitId(null);
+    showToast(isEn ? "Health record updated." : "Catatan kesehatan diperbarui.");
   }
 
   async function handleCreateRecord(e) {
@@ -1026,7 +1462,15 @@ export default function DashboardPage() {
     if (activeSection === "medications" && created?.id && reminderTime) {
       const nextRem = { ...medReminderMap, [created.id]: reminderTime };
       setMedReminderMap(nextRem);
-      localStorage.setItem("ss-med-reminders", JSON.stringify(nextRem));
+      const { error: preferenceError } = await persistMedicationPreferenceState(nextRem, takenMap);
+      if (preferenceError) {
+        showToast(
+          isEn
+            ? "Medication saved, but its reminder could not be synchronized."
+            : "Obat tersimpan, tetapi pengingat belum berhasil disinkronkan.",
+          "error"
+        );
+      }
     }
 
     setMedName("");
@@ -1046,9 +1490,12 @@ export default function DashboardPage() {
       setEditTitleValue(item.medication_name || "");
       setEditStatusOrSeverity(item.status || "unknown");
       setEditReminderValue(medReminderMap[item.id] || "08:00");
+      setEditDosageValue(item.dosage || "");
+      setEditFrequencyValue(item.frequency || "");
     } else if (activeSection === "allergies") {
       setEditTitleValue(item.allergen_name || "");
       setEditStatusOrSeverity(item.severity || "unknown");
+      setEditReactionValue(item.reaction || "");
     } else {
       setEditTitleValue(item.condition_name || "");
       setEditStatusOrSeverity(item.status || "unknown");
@@ -1073,12 +1520,13 @@ export default function DashboardPage() {
     if (activeSection === "medications") {
       updateFields.medication_name = cleanedTitle;
       updateFields.status = editStatusOrSeverity;
-      const nextRem = { ...medReminderMap, [item.id]: editReminderValue };
-      setMedReminderMap(nextRem);
-      localStorage.setItem("ss-med-reminders", JSON.stringify(nextRem));
+      updateFields.dosage = editDosageValue.trim() || null;
+      updateFields.frequency = editFrequencyValue.trim() || null;
+      // The reminder is saved to the per-account profile after the record update succeeds.
     } else if (activeSection === "allergies") {
       updateFields.allergen_name = cleanedTitle;
       updateFields.severity = editStatusOrSeverity;
+      updateFields.reaction = editReactionValue.trim() || null;
     } else {
       updateFields.condition_name = cleanedTitle;
       updateFields.status = editStatusOrSeverity;
@@ -1099,6 +1547,20 @@ export default function DashboardPage() {
       return;
     }
 
+    if (activeSection === "medications") {
+      const nextRem = { ...medReminderMap, [item.id]: editReminderValue };
+      setMedReminderMap(nextRem);
+      const { error: preferenceError } = await persistMedicationPreferenceState(nextRem, takenMap);
+      if (preferenceError) {
+        showToast(
+          isEn
+            ? "Entry updated, but the reminder could not be synchronized."
+            : "Catatan diperbarui, tetapi pengingat belum berhasil disinkronkan.",
+          "error"
+        );
+      }
+    }
+
     setEditingRecordId(null);
     showToast(isEn ? "Entry updated." : "Catatan diperbarui.");
     await Promise.all([loadSectionData(activeSection, user.id), loadDashboardData(user)]);
@@ -1106,13 +1568,32 @@ export default function DashboardPage() {
 
   async function handleAddVital(e) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || !supabase) return;
+
+    const inputValues = [systolic, diastolic, heartRate, weightKg, temperatureC].filter(
+      (value) => value !== "" && value !== null && value !== undefined
+    );
+    if (inputValues.length === 0) {
+      setErrorInfo({
+        message: isEn ? "Enter at least one measurement." : "Masukkan setidaknya satu hasil pengukuran.",
+        solution: isEn ? "Add a value before saving the vital record." : "Isi minimal satu nilai sebelum menyimpan tanda vital.",
+        isSystemError: false,
+      });
+      return;
+    }
+    if (inputValues.some((value) => !Number.isFinite(Number(value)) || Number(value) <= 0)) {
+      setErrorInfo({
+        message: isEn ? "Measurement values must be positive numbers." : "Nilai pengukuran harus berupa angka lebih dari nol.",
+        solution: isEn ? "Review the entered values." : "Periksa kembali nilai yang dimasukkan.",
+        isSystemError: false,
+      });
+      return;
+    }
 
     const submittedAt = new Date().toISOString();
-    const newEntry = {
-      id: `vital-${Date.now()}`,
+    const payload = {
       user_id: user.id,
-      recorded_date: vitalDate,
+      recorded_date: vitalDate || getLocalDateString(),
       submitted_at: submittedAt,
       systolic: systolic ? Number(systolic) : null,
       diastolic: diastolic ? Number(diastolic) : null,
@@ -1122,25 +1603,24 @@ export default function DashboardPage() {
       notes: vitalNote.trim() || null,
     };
 
-    if (supabase) {
-      const { data: inserted } = await supabase
-        .from("vital_signs")
-        .insert({
-          user_id: user.id,
-          recorded_date: vitalDate,
-          systolic: newEntry.systolic,
-          diastolic: newEntry.diastolic,
-          heart_rate: newEntry.heart_rate,
-          weight_kg: newEntry.weight_kg,
-          temperature_c: newEntry.temperature_c,
-          notes: newEntry.notes,
-        })
-        .select("*")
-        .maybeSingle();
-      if (inserted?.id) newEntry.id = inserted.id;
+    const { data: inserted, error } = await supabase
+      .from("vital_signs")
+      .insert(payload)
+      .select("*")
+      .single();
+
+    if (error || !inserted) {
+      setErrorInfo({
+        message: isEn ? "Vital measurement could not be saved." : "Tanda vital belum berhasil disimpan.",
+        solution: error?.message || (isEn ? "Check the vital_signs table and its RLS policies." : "Periksa tabel vital_signs dan kebijakan RLS di Supabase."),
+        isSystemError: true,
+      });
+      return;
     }
 
-    const updated = [newEntry, ...vitals];
+    const updated = [inserted, ...vitals].sort((a, b) =>
+      String(b.recorded_date || "").localeCompare(String(a.recorded_date || ""))
+    );
     setVitals(updated);
     localStorage.setItem(`ss-vitals-${user.id}`, JSON.stringify(updated));
 
@@ -1159,7 +1639,7 @@ export default function DashboardPage() {
 
   function startEditVital(v) {
     setEditingVitalId(v.id);
-    setEditVitalDate(v.recorded_date || new Date().toISOString().slice(0, 10));
+    setEditVitalDate(v.recorded_date || getLocalDateString());
     setEditSystolic(v.systolic != null ? String(v.systolic) : "");
     setEditDiastolic(v.diastolic != null ? String(v.diastolic) : "");
     setEditHeartRate(v.heart_rate != null ? String(v.heart_rate) : "");
@@ -1170,23 +1650,32 @@ export default function DashboardPage() {
 
   async function handleSaveEditedVital(e, vitalId) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || !supabase) return;
+
     const updatedFields = {
-      recorded_date: editVitalDate,
+      recorded_date: editVitalDate || getLocalDateString(),
       systolic: editSystolic ? Number(editSystolic) : null,
       diastolic: editDiastolic ? Number(editDiastolic) : null,
       heart_rate: editHeartRate ? Number(editHeartRate) : null,
       weight_kg: editWeightKg ? Number(editWeightKg) : null,
       temperature_c: editTemperatureC ? Number(editTemperatureC) : null,
       notes: editVitalNote.trim() || null,
+      updated_at: new Date().toISOString(),
     };
 
-    if (supabase && !String(vitalId).startsWith("vital-")) {
-      await supabase
-        .from("vital_signs")
-        .update(updatedFields)
-        .eq("id", vitalId)
-        .eq("user_id", user.id);
+    const { error } = await supabase
+      .from("vital_signs")
+      .update(updatedFields)
+      .eq("id", vitalId)
+      .eq("user_id", user.id);
+
+    if (error) {
+      setErrorInfo({
+        message: isEn ? "Vital entry could not be updated." : "Catatan tanda vital belum berhasil diperbarui.",
+        solution: error.message,
+        isSystemError: true,
+      });
+      return;
     }
 
     const nextList = vitals.map((item) =>
@@ -1199,23 +1688,49 @@ export default function DashboardPage() {
   }
 
   async function handleDeleteVital(vitalId) {
-    if (!user) return;
-    if (supabase) {
-      await supabase.from("vital_signs").delete().eq("id", vitalId).eq("user_id", user.id);
+    if (!user || !supabase) return;
+
+    const { error } = await supabase
+      .from("vital_signs")
+      .delete()
+      .eq("id", vitalId)
+      .eq("user_id", user.id);
+
+    if (error) {
+      setErrorInfo({
+        message: isEn ? "Vital entry could not be deleted." : "Catatan tanda vital belum berhasil dihapus.",
+        solution: error.message,
+        isSystemError: true,
+      });
+      return;
     }
+
     const updated = vitals.filter((v) => v.id !== vitalId);
     setVitals(updated);
     localStorage.setItem(`ss-vitals-${user.id}`, JSON.stringify(updated));
     showToast(isEn ? "Vital entry removed." : "Catatan tanda vital dihapus.");
   }
 
-  function handleSaveEmergencyInfo(e) {
+  async function handleSaveEmergencyInfo(e) {
     e.preventDefault();
     if (!user) return;
-    localStorage.setItem(`ss-blood-${user.id}`, bloodType);
-    localStorage.setItem(`ss-ec-name-${user.id}`, emergencyContactName.trim());
-    localStorage.setItem(`ss-ec-phone-${user.id}`, emergencyContactPhone.trim());
-    localStorage.setItem(`ss-ec-notes-${user.id}`, emergencyNotes.trim());
+
+    const { error } = await saveProfileFields(user.id, {
+      blood_type: bloodType || null,
+      emergency_contact_name: emergencyContactName.trim() || null,
+      emergency_contact_phone: emergencyContactPhone.trim() || null,
+      emergency_notes: emergencyNotes.trim() || null,
+    });
+
+    if (error) {
+      setErrorInfo({
+        message: isEn ? "Emergency information could not be saved." : "Informasi darurat belum berhasil disimpan.",
+        solution: error.message,
+        isSystemError: true,
+      });
+      return;
+    }
+
     showToast(isEn ? "Emergency summary updated." : "Ringkasan darurat diperbarui.");
   }
 
@@ -1335,6 +1850,7 @@ export default function DashboardPage() {
       userId: user.id,
       title: docTitle,
       file: docFile,
+      visitId: docVisitId || null,
     });
 
     setUploadingDoc(false);
@@ -1349,6 +1865,7 @@ export default function DashboardPage() {
 
     setDocTitle("");
     setDocFile(null);
+    setDocVisitId("");
     const inputEl = document.getElementById("dashDocFile");
     if (inputEl) inputEl.value = "";
     showToast(isEn ? "Document uploaded privately." : "Dokumen berhasil diunggah.");
@@ -1356,16 +1873,28 @@ export default function DashboardPage() {
   }
 
   async function handleOpenDoc(storagePath) {
+    // Open a blank tab synchronously during the click so popup blockers
+    // do not reject the signed-URL navigation after the network request.
+    const previewWindow = window.open("about:blank", "_blank");
+    if (previewWindow) previewWindow.opener = null;
+
     const { signedUrl, error } = await createDocumentSignedUrl(storagePath, 60);
     if (error || !signedUrl) {
+      previewWindow?.close();
       setErrorInfo({
         message: isEn ? "Unable to open document." : "Tidak dapat membuka dokumen.",
-        solution: isEn ? "Try again shortly." : "Coba kembali sebentar lagi.",
+        solution: error?.message || (isEn ? "Try again shortly." : "Coba kembali sebentar lagi."),
         isSystemError: true,
       });
       return;
     }
-    window.open(signedUrl, "_blank", "noopener,noreferrer");
+
+    if (previewWindow) {
+      previewWindow.location.replace(signedUrl);
+    } else {
+      // Fallback when the browser blocks new tabs.
+      window.location.assign(signedUrl);
+    }
   }
 
   async function confirmDeleteItem() {
@@ -1405,6 +1934,28 @@ export default function DashboardPage() {
       return;
     }
 
+    if (deleteTarget.kind === "medications") {
+      const nextReminders = { ...medReminderMap };
+      const nextTaken = { ...takenMap };
+      delete nextReminders[deleteTarget.id];
+      delete nextTaken[deleteTarget.id];
+      setMedReminderMap(nextReminders);
+      setTakenMap(nextTaken);
+      const { error: preferenceError } = await persistMedicationPreferenceState(
+        nextReminders,
+        nextTaken
+      );
+      if (preferenceError) {
+        setErrorInfo({
+          message: isEn
+            ? "The medication was deleted, but its reminder state could not be synchronized."
+            : "Obat terhapus, tetapi status pengingatnya belum berhasil disinkronkan.",
+          solution: preferenceError.message,
+          isSystemError: true,
+        });
+      }
+    }
+
     showToast(isEn ? "Item deleted." : "Data berhasil dihapus.");
     await Promise.all([loadSectionData(activeSection, user.id), loadDashboardData(user)]);
   }
@@ -1425,55 +1976,87 @@ export default function DashboardPage() {
 
   async function handleVerifyPasswordAndDeleteAccount(enteredPassword) {
     if (!user?.email || !supabase) return;
+
+    if (typeof enteredPassword !== "string" || !enteredPassword.trim()) {
+      setDeleteAccountError(isEn ? "Enter your account password." : "Masukkan password akun terlebih dahulu.");
+      return;
+    }
+
     setBusyDelete(true);
     setDeleteAccountError("");
 
-    const { error: authErr } = await supabase.auth.signInWithPassword({
-      email: user.email,
-      password: enteredPassword,
-    });
+    try {
+      const { error: authErr } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: enteredPassword,
+      });
 
-    if (authErr) {
-      setBusyDelete(false);
-      setDeleteAccountError(
-        isEn
-          ? "Password does not match. Please try again."
-          : "Password tidak sesuai. Silakan coba lagi."
+      if (authErr) {
+        setDeleteAccountError(
+          isEn
+            ? "Password does not match. Please try again."
+            : "Password tidak sesuai. Silakan coba lagi."
+        );
+        return;
+      }
+
+      // Deletion runs in an Edge Function so private Storage files can be
+      // removed with the service role before the Auth user is deleted.
+      const { error: deleteError } = await supabase.functions.invoke("delete-own-user", {
+        body: {},
+      });
+
+      if (deleteError) {
+        setDeleteAccountError(
+          isEn
+            ? `Account deletion is not ready. Deploy the delete-own-user Edge Function first. Details: ${deleteError.message}`
+            : `Penghapusan akun belum siap. Publikasikan Edge Function delete-own-user terlebih dahulu. Detail: ${deleteError.message}`
+        );
+        return;
+      }
+
+      const userId = user.id;
+      [
+        `ss-phone-${userId}`,
+        `ss-vitals-${userId}`,
+        `ss-followup-${userId}`,
+        `ss-nickname-${userId}`,
+        `ss-nickname-asked-${userId}`,
+        `ss-avatar-${userId}`,
+        `ss-med-reminders-${userId}`,
+        `ss-med-taken-${userId}`,
+      ].forEach((key) => localStorage.removeItem(key));
+
+      // Remove legacy browser-global keys from the old application version.
+      ["ss-med-reminders", "ss-med-taken", "ss-theme", "ss-lang"].forEach((key) =>
+        localStorage.removeItem(key)
       );
-      return;
-    }
 
-    const { error: rpcError } = await supabase.rpc("delete_own_user");
-
-    if (rpcError) {
-      setBusyDelete(false);
+      await supabase.auth.signOut();
+      setDeleteAccountPasswordOpen(false);
+      router.replace("/login");
+    } catch (error) {
       setDeleteAccountError(
-        isEn
-          ? "Database function delete_own_user is not active yet."
-          : "Fungsi database delete_own_user belum aktif."
+        error?.message ||
+          (isEn ? "Account deletion failed unexpectedly." : "Penghapusan akun gagal karena kesalahan tak terduga.")
       );
-      return;
+    } finally {
+      setBusyDelete(false);
     }
-
-    localStorage.removeItem(`ss-phone-${user.id}`);
-    localStorage.removeItem(`ss-vitals-${user.id}`);
-    localStorage.removeItem(`ss-followup-${user.id}`);
-    localStorage.removeItem(`ss-nickname-${user.id}`);
-    localStorage.removeItem(`ss-nickname-asked-${user.id}`);
-    localStorage.removeItem(`ss-avatar-${user.id}`);
-    await supabase.auth.signOut();
-
-    setBusyDelete(false);
-    setDeleteAccountPasswordOpen(false);
-    router.replace("/login");
   }
 
-  function toggleTaken(id) {
-    setTakenMap((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      localStorage.setItem("ss-med-taken", JSON.stringify(next));
-      return next;
-    });
+  async function toggleTaken(id) {
+    if (!user) return;
+    const next = { ...takenMap, [id]: !takenMap[id] };
+    setTakenMap(next);
+    const { error } = await persistMedicationPreferenceState(medReminderMap, next);
+    if (error) {
+      setErrorInfo({
+        message: isEn ? "Medication status could not be synchronized." : "Status obat belum berhasil disinkronkan.",
+        solution: error.message,
+        isSystemError: true,
+      });
+    }
   }
 
   if (loading) {
@@ -1952,6 +2535,19 @@ export default function DashboardPage() {
                   </button>
                   <button
                     type="button"
+                    onClick={() =>
+                      editingVisitId === selectedVisit.id
+                        ? setEditingVisitId(null)
+                        : startEditVisit(selectedVisit)
+                    }
+                    className="btn btn-secondary"
+                  >
+                    {editingVisitId === selectedVisit.id
+                      ? isEn ? "Close edit" : "Tutup edit"
+                      : isEn ? "Edit" : "Ubah"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setDeleteTarget({ ...selectedVisit, kind: "visit", label: selectedVisit.reason })}
                     className="btn btn-danger"
                   >
@@ -1977,6 +2573,56 @@ export default function DashboardPage() {
                   {selectedVisit.summary || (isEn ? "No summary notes." : "Belum ada catatan ringkasan.")}
                 </p>
               </div>
+
+              {editingVisitId === selectedVisit.id && (
+                <form
+                  onSubmit={handleSaveEditedVisit}
+                  className="stat-card"
+                  style={{ marginTop: "16px" }}
+                >
+                  <h3 className="title-md">{isEn ? "Edit health record" : "Ubah catatan kesehatan"}</h3>
+                  <div className="grid-2">
+                    <div className="field">
+                      <label htmlFor="editVisitDate">{isEn ? "Visit date" : "Tanggal kunjungan"}</label>
+                      <input id="editVisitDate" type="date" required value={editVisitDate} onChange={(e) => setEditVisitDate(e.target.value)} className="control" />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="editVisitType">{isEn ? "Category" : "Kategori"}</label>
+                      <select id="editVisitType" value={editVisitType} onChange={(e) => setEditVisitType(e.target.value)} className="control">
+                        <option value="Visit">{isEn ? "Visit" : "Kunjungan"}</option>
+                        <option value="Laboratory">{isEn ? "Laboratory" : "Laboratorium"}</option>
+                        <option value="Immunization">{isEn ? "Immunization" : "Imunisasi"}</option>
+                        <option value="Prescription">{isEn ? "Prescription" : "Resep"}</option>
+                        <option value="Other">{isEn ? "Other" : "Lainnya"}</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="editVisitReason">{isEn ? "Title" : "Judul catatan"}</label>
+                      <input id="editVisitReason" type="text" required value={editVisitReason} onChange={(e) => setEditVisitReason(e.target.value)} className="control" />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="editVisitFacility">{isEn ? "Facility" : "Fasilitas kesehatan"}</label>
+                      <input id="editVisitFacility" type="text" value={editVisitFacility} onChange={(e) => setEditVisitFacility(e.target.value)} className="control" />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="editVisitFollowUp">{isEn ? "Next follow-up" : "Tanggal kontrol berikutnya"}</label>
+                      <input id="editVisitFollowUp" type="date" value={editVisitFollowUp} onChange={(e) => setEditVisitFollowUp(e.target.value)} className="control" />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="editVisitSummary">{isEn ? "Summary" : "Ringkasan"}</label>
+                    <textarea id="editVisitSummary" rows={3} value={editVisitSummary} onChange={(e) => setEditVisitSummary(e.target.value)} className="control" />
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                    <button type="button" className="btn btn-secondary" onClick={() => setEditingVisitId(null)}>
+                      {isEn ? "Cancel" : "Batal"}
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={saving}>
+                      {saving ? isEn ? "Saving..." : "Menyimpan..." : isEn ? "Save changes" : "Simpan perubahan"}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           ) : (
             <div className="panel">
@@ -2097,6 +2743,24 @@ export default function DashboardPage() {
                     />
                   </div>
                 </div>
+                <div className="field">
+                  <label htmlFor="dashDocVisit">
+                    {isEn ? "Link to a health visit (optional)" : "Hubungkan ke riwayat kunjungan (opsional)"}
+                  </label>
+                  <select
+                    id="dashDocVisit"
+                    value={docVisitId}
+                    onChange={(e) => setDocVisitId(e.target.value)}
+                    className="control"
+                  >
+                    <option value="">{isEn ? "No linked visit" : "Tidak dihubungkan"}</option>
+                    {allVisits.map((visit) => (
+                      <option key={visit.id} value={visit.id}>
+                        {visit.visit_date} — {visit.reason}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <button type="submit" disabled={uploadingDoc || !docFile} className="btn btn-primary">
                   {uploadingDoc ? (isEn ? "Uploading..." : "Mengunggah...") : isEn ? "Upload document" : "Unggah dokumen"}
                 </button>
@@ -2161,7 +2825,26 @@ export default function DashboardPage() {
         {(activeSection === "medications" || activeSection === "allergies" || activeSection === "conditions") && (
           <>
             <div className="panel">
-              <h2 className="title-md">{isEn ? "Add entry" : "Tambah catatan"}</h2>
+              <div className="panel-header" style={{ alignItems: "center" }}>
+                <h2 className="title-md" style={{ margin: 0 }}>{isEn ? "Add entry" : "Tambah catatan"}</h2>
+                {activeSection === "medications" && (
+                  <button
+                    type="button"
+                    onClick={handleEnableMedicationNotifications}
+                    className="btn btn-secondary"
+                    style={{ padding: "6px 10px", fontSize: "12px" }}
+                  >
+                    {isEn ? "Enable browser reminders" : "Aktifkan notifikasi"}
+                  </button>
+                )}
+              </div>
+              {activeSection === "medications" && (
+                <p className="muted" style={{ fontSize: "12px", marginTop: "-6px" }}>
+                  {isEn
+                    ? "Browser reminders work while Sehat Saku is open on this device."
+                    : "Notifikasi browser berjalan selama Sehat Saku terbuka di perangkat ini."}
+                </p>
+              )}
               <form onSubmit={handleCreateRecord}>
                 {activeSection === "medications" && (
                   <div className="grid-2">
@@ -2377,12 +3060,43 @@ export default function DashboardPage() {
                                 )}
                               </div>
                               {activeSection === "medications" && (
-                                <div className="field">
-                                  <label>{isEn ? "Daily reminder time" : "Jam pengingat harian"}</label>
+                                <>
+                                  <div className="field">
+                                    <label>{isEn ? "Dosage" : "Dosis"}</label>
+                                    <input
+                                      type="text"
+                                      value={editDosageValue}
+                                      onChange={(e) => setEditDosageValue(e.target.value)}
+                                      className="control"
+                                    />
+                                  </div>
+                                  <div className="field">
+                                    <label>{isEn ? "Frequency" : "Frekuensi"}</label>
+                                    <input
+                                      type="text"
+                                      value={editFrequencyValue}
+                                      onChange={(e) => setEditFrequencyValue(e.target.value)}
+                                      className="control"
+                                    />
+                                  </div>
+                                  <div className="field">
+                                    <label>{isEn ? "Daily reminder time" : "Jam pengingat harian"}</label>
                                   <input
                                     type="time"
                                     value={editReminderValue}
                                     onChange={(e) => setEditReminderValue(e.target.value)}
+                                    className="control"
+                                  />
+                                  </div>
+                                </>
+                              )}
+                              {activeSection === "allergies" && (
+                                <div className="field">
+                                  <label>{isEn ? "Reaction" : "Reaksi"}</label>
+                                  <input
+                                    type="text"
+                                    value={editReactionValue}
+                                    onChange={(e) => setEditReactionValue(e.target.value)}
                                     className="control"
                                   />
                                 </div>
@@ -2712,6 +3426,7 @@ export default function DashboardPage() {
         cancelLabel={isEn ? "Cancel" : "Batal"}
         busy={busyDelete}
         errorText={deleteAccountError}
+        requirePassword={true}
         onConfirm={handleVerifyPasswordAndDeleteAccount}
         onCancel={() => {
           setDeleteAccountPasswordOpen(false);
