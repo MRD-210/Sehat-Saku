@@ -4,328 +4,312 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import RevealOnScroll from "../components/RevealOnScroll";
 
-function SituationIcon({ kind }) {
-  const common = {
-    width: 18,
-    height: 18,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.75,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": true,
-  };
-
-  if (kind === "clinic") {
-    return (
-      <svg {...common}>
-        <path d="M3 21h18" />
-        <path d="M5 21V7l7-4 7 4v14" />
-        <path d="M12 9v4" />
-        <path d="M10 11h4" />
-      </svg>
-    );
-  }
-  if (kind === "pill") {
-    return (
-      <svg {...common}>
-        <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
-        <path d="m8.5 8.5 7 7" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-      <path d="M12 8v4" />
-      <path d="M12 16h.01" />
-    </svg>
-  );
-}
-
 const COPY = {
   id: {
-    eyebrow: "Personal Health Record · Privat",
-    title: "Saat dokter bertanya soal obat lama dan alergi, catatannya sudah ada di saku.",
-    lead: "Sehat Saku menyatukan kronologi kunjungan, berkas hasil lab, daftar obat, dan alergi dalam satu akun yang Anda kelola sendiri—tanpa feed sosial dan tanpa klaim diagnosis medis.",
-    ctaPrimary: "Buat Akun",
-    ctaSecondary: "Masuk",
-    facts: [
-      { k: "4 modul inti", v: "Kunjungan, dokumen, obat, alergi" },
-      { k: "Isolasi data", v: "RLS per user_id di PostgreSQL" },
-      { k: "Format berkas", v: "PDF, JPG, PNG (maks. 10 MB)" },
-    ],
-    specimenTitle: "PRATINJAU INTERAKTIF",
-    specimenBadge: "Milik pemilik akun",
-    specimenTabs: [
-      {
-        id: "visit",
-        label: "Kunjungan",
-        meta: "12 Okt 2026 · Klinik Pratama Sehat",
-        heading: "Kontrol tekanan darah & evaluasi obat",
-        note: "Catatan pribadi: bawa hasil cek lab darah lengkap dari bulan lalu untuk perbandingan.",
-        cells: [
-          { k: "Jenis", v: "Kunjungan", s: "Tindak lanjut rutin" },
-          { k: "Dokumen terkait", v: "1 berkas", s: "Hasil_Lab_Oct.pdf" },
-        ],
-        foot: "Terakhir diperbarui oleh Anda",
-      },
-      {
-        id: "meds",
-        label: "Obat & Alergi",
-        meta: "Status pencatatan mandiri",
-        heading: "Amoksisilin (Alergi) · Amlodipine (Aktif)",
-        note: "Pisahkan obat yang masih diminum, dihentikan, serta reaksi yang pernah muncul.",
-        cells: [
-          { k: "Alergi tercatat", v: "Amoksisilin", s: "Reaksi: ruam kulit" },
-          { k: "Obat tercatat", v: "Amlodipine 5mg", s: "Status: taking" },
-        ],
-        foot: "Bukan pengganti anjuran apoteker/dokter",
-      },
-      {
-        id: "docs",
-        label: "Dokumen",
-        meta: "Bucket privat: medical-documents",
-        heading: "Surat Rujukan & Panel Laboratorium",
-        note: "Berkas tidak dipublikasikan; pembukaan memakai signed URL bertenggat sesi.",
-        cells: [
-          { k: "Tipe valid", v: "PDF / JPG / PNG", s: "Validasi MIME & ukuran" },
-          { k: "Kepemilikan", v: "Folder per UID", s: "Hapus sinkron DB + storage" },
-        ],
-        foot: "Akses terikat autentikasi",
-      },
-    ],
-    situationsTag: "KONTEKS NYATA",
-    situationsTitle: "Tiga momen di ruang periksa yang sering bikin lupa detail",
-    situations: [
-      {
-        num: "01",
-        icon: "clinic",
-        title: "Pindah fasilitas atau dokter pengganti",
-        desc: "Menyebutkan urutan keluhan, tanggal pemeriksaan terakhir, dan rujukan sebelumnya lebih cepat saat sudah terindeks.",
-      },
-      {
-        num: "02",
-        icon: "pill",
-        title: "Evaluasi terapi & riwayat obat",
-        desc: "Dosis dan frekuensi yang pernah dicoba membantu tenaga medis memahami respons tubuh Anda sebelumnya.",
-      },
-      {
-        num: "03",
-        icon: "shield",
-        title: "Peringatan alergi yang tidak tercecer",
-        desc: "Nama alergen dan tingkat reaksi tetap mudah ditemukan sebelum resep baru ditebus.",
-      },
-    ],
-    compareTag: "PERBANDINGAN",
-    compareTitle: "Kenapa tidak cukup mengandalkan chat atau galeri foto?",
-    compareCols: ["Aspek", "Chat / Galeri HP", "Sehat Saku"],
-    compareRows: [
-      [
-        "Pencarian riwayat",
-        "Tercampur foto meme, struk, dan screenshot",
-        "Terpisah per kunjungan, obat, alergi, kondisi",
+    hero: {
+      eyebrow: "Riwayat Kesehatan Pribadi · Terpusat",
+      title: "Kelola riwayat kesehatan pribadi dalam satu saku, tanpa map fisik.",
+      lead: "Sehat Saku menyatukan catatan kunjungan, berkas, obat, dan alergi agar Anda tidak perlu lagi membawa tumpukan dokumen kertas saat pindah fasilitas kesehatan.",
+      ctaPrimary: "Daftar",
+      ctaSecondary: "Masuk",
+      pillars: [
+        { k: "Tanpa berkas fisik", v: "Arsip terpusat saat pindah fasyankes" },
+        { k: "Kontrol pemilik", v: "Izin akses & kode di tangan Anda" },
+        { k: "Batas klinis jujur", v: "Bukan alat diagnosis atau triage" },
       ],
-      [
-        "Konteks lampiran",
-        "Jarang terikat tanggal & fasilitas periksa",
-        "Terhubung ke akun & relasi kunjungan",
+    },
+    specimen: {
+      label: "RINGKASAN SAKU",
+      badge: "Privat",
+      tabs: [
+        {
+          id: "identity",
+          tab: "Identitas",
+          meta: "RM-2026-014 · Gol. Darah O+",
+          title: "Profil Dasar & Rujukan",
+          desc: "Jaminan aktif, fasyankes utama, surat rujukan, dan kontak darurat tersimpan berdampingan.",
+          cells: [
+            { k: "Fasyankes", v: "RSUD / Klinik", s: "Rujukan aktif" },
+            { k: "Kontak darurat", v: "2 kontak", s: "Siap dibuka" },
+          ],
+        },
+        {
+          id: "records",
+          tab: "Riwayat",
+          meta: "Resume · Lab · Imunisasi",
+          title: "Dokumen & Daftar Obat",
+          desc: "Hasil radiologi, alergi tercatat, diagnosis/tindakan, serta unggahan PDF/JPG/PNG.",
+          cells: [
+            { k: "Alergi", v: "Tercatat", s: "Status & reaksi" },
+            { k: "Berkas", v: "Privat", s: "Akses per akun" },
+          ],
+        },
+        {
+          id: "consent",
+          tab: "Akses",
+          meta: "Interoperabilitas & Consent",
+          title: "Persetujuan Lintas Fasyankes",
+          desc: "Atur izin berbagi ringkasan atau kode akses sementara saat konsultasi dengan nakes.",
+          cells: [
+            { k: "Ekosistem", v: "SATUSEHAT", s: "Arah selaras" },
+            { k: "Revokasi", v: "Kapan saja", s: "Kontrol penuh" },
+          ],
+        },
       ],
-      [
-        "Kontrol akses",
-        "Rentan ikut ter-backup/terlihat di perangkat lain",
-        "RLS per pengguna + signed URL privat",
-      ],
-      ["Keterbacaan cepat", "Harus scroll panjang", "Ringkasan angka & status di dashboard"],
-    ],
-    archTag: "ARSITEKTUR & BATAS",
-    archTitle: "Dibangun dengan batasan yang jelas sejak awal",
-    archItems: [
-      {
-        num: "01",
-        label: "Row-Level Security",
-        val: "Aktif di profiles, medical_visits, conditions, allergies, medications, dan documents.",
+    },
+    sections: {
+      identity: {
+        tag: "01 · IDENTITAS & INFORMASI DASAR PASIEN",
+        title: "Profil yang siap menjawab formulir awal di loket maupun IGD",
+        desc: "Satu profil terstruktur menampung nomor rekam medis, identitas dasar, golongan darah, informasi asuransi/kelayakan, rujukan, fasyankes terdaftar, dan kontak darurat.",
+        items: [
+          "Nomor rekam medis & identitas dasar",
+          "Golongan darah & catatan kelayakan/asuransi",
+          "Rujukan, fasyankes utama & kontak darurat",
+        ],
       },
-      {
-        num: "02",
-        label: "Integritas relasi",
-        val: "Foreign key (visit_id, user_id) mencegah tautan dokumen lintas akun.",
+      records: {
+        tag: "02 · RINGKASAN RIWAYAT & DOKUMEN MEDIS",
+        title: "Resume, hasil penunjang, dan catatan terapi dalam satu kronologi",
+        desc: "Akses cepat ke resume medis, hasil lab/radiologi, daftar obat, alergi, diagnosis/tindakan, serta imunisasi dan unggahan dokumen tanpa tercecer di obrolan.",
+        items: [
+          "Resume medis, diagnosis & tindakan",
+          "Hasil lab/radiologi & unggahan berkas",
+          "Daftar obat, alergi & riwayat imunisasi",
+        ],
       },
-      {
-        num: "03",
-        label: "Storage hygiene",
-        val: "Hapus dokumen membersihkan objek storage sekaligus baris metadata.",
+      interop: {
+        tag: "03 · INTEROPERABILITAS & PERSETUJUAN AKSES (CONSENT)",
+        title: "Pertukaran data yang menghormati batas izin Anda",
+        desc: "Dirancang agar selaras dengan arah pertukaran data lintas fasyankes (seperti ekosistem SATUSEHAT), dengan kendali eksplisit atas izin atau kode akses untuk tenaga kesehatan.",
+        items: [
+          { label: "Posisi ekosistem", val: "Menyiapkan struktur data yang rapi untuk pertukaran lintas fasyankes." },
+          { label: "Kode & durasi izin", val: "Anda menentukan kapan ringkasan dibuka dan kapan akses dicabut." },
+          { label: "Jejak transparansi", val: "Memisahkan catatan mandiri pengguna dari dokumen resmi fasilitas." },
+        ],
       },
-      {
-        num: "04",
-        label: "Transparansi klinis",
-        val: "Arsip mandiri—bukan triage darurat atau alat diagnosis otomatis.",
+      security: {
+        tag: "04 · KEAMANAN & PRIVASI DATA",
+        title: "Enkripsi, autentikasi berlapis, dan isolasi antar-pengguna",
+        desc: "Setiap catatan dan berkas dikunci pada akun pemiliknya dengan isolasi data antar-pengguna, sesi autentikasi terjaga, serta jalur kebijakan yang jelas.",
+        links: [
+          { label: "Kebijakan Privasi", href: "/login#privacy" },
+          { label: "Syarat & Ketentuan", href: "/register#terms" },
+        ],
       },
-    ],
-    faqTag: "FAQ",
-    faqTitle: "Pertanyaan yang sering muncul sebelum mendaftar",
-    faqs: [
-      {
-        q: "Apakah data di Sehat Saku bisa diakses oleh pengguna lain?",
-        a: "Tidak. Kebijakan Row-Level Security (RLS) di PostgreSQL membatasi select, insert, update, dan delete hanya untuk baris yang cocok dengan auth.uid() Anda.",
+      steps: {
+        tag: "05 · ALUR CARA KERJA SINGKAT",
+        title: "Empat langkah dari pendaftaran hingga siap dibawa periksa",
+        list: [
+          { n: "1", title: "Daftar & verifikasi", desc: "Buat akun dan konfirmasi email untuk mengaktifkan ruang pribadi." },
+          { n: "2", title: "Lengkapi profil & unggah berkas", desc: "Isi identitas dasar, kontak darurat, lalu unggah hasil lab atau rujukan." },
+          { n: "3", title: "Kelola obat & alergi", desc: "Perbarui status konsumsi obat, dosis, dan reaksi alergi yang pernah dialami." },
+          { n: "4", title: "Bagikan ringkasan saat kunjungan", desc: "Tunjukkan ringkasan atau atur persetujuan akses saat bertemu tenaga kesehatan." },
+        ],
       },
-      {
-        q: "Format berkas apa saja yang didukung di dokumen medis?",
-        a: "PDF, JPG/JPEG, dan PNG dengan batas ukuran maksimal 10 MB per berkas, disimpan di bucket privat.",
+      comms: {
+        tag: "06 · KOMUNIKASI & LAYANAN DASAR",
+        title: "Catatan janji temu, tindak lanjut, dan permintaan layanan",
+        desc: "Simpan jadwal kontrol berikutnya, pertanyaan untuk dokter, catatan tindak lanjut setelah pulang, serta draf permintaan layanan dengan penyedia layanan kesehatan.",
       },
-      {
-        q: "Bagaimana cara mengganti tema terang/gelap dan bahasa di halaman ini?",
-        a: "Klik tombol Aksesibilitas di pojok kanan atas untuk membuka popup pengaturan tema (Terang/Gelap) dan bahasa (Indonesia/English).",
+      emergency: {
+        tag: "07 · KESIAPAN DARURAT & BATASAN KLINIS",
+        title: "Batas yang jujur, posisi data kritis yang jelas",
+        desc: "Sehat Saku bukan pengganti diagnosis medis, konsultasi dokter, maupun triage darurat. Dalam situasi gawat darurat, hubungi layanan darurat setempat; data kritis seperti golongan darah, alergi berat, dan kontak darurat diposisikan agar mudah diakses di profil.",
       },
-    ],
-    closingTitle: "Siap menyusun riwayat kesehatan pertama Anda?",
-    closingDesc: "Buat akun untuk mulai mencatat kunjungan, obat, alergi, dan dokumen privat.",
-    startLink: "Mulai catat →",
+      roadmap: {
+        tag: "08 · FITUR LANJUTAN / ROADMAP",
+        title: "Dipisahkan tegas dari fitur inti yang sudah aktif",
+        note: "Modul berikut berada pada tahap rencana/pengembangan lanjutan agar tidak mengaburkan fungsi arsip inti:",
+        items: [
+          "Pengingat obat terjadwal",
+          "Sinkronisasi wearable",
+          "Telehealth / konsultasi jarak jauh",
+          "Self-screening terpandu",
+          "Analitik risiko lanjutan",
+        ],
+      },
+      faq: {
+        tag: "09 · FAQ & BANTUAN",
+        title: "Jawaban singkat untuk keberatan umum",
+        items: [
+          {
+            q: "Bagaimana keamanan dan hak akses data saya dijaga?",
+            a: "Akses dibatasi melalui autentikasi dan aturan kepemilikan per pengguna (RLS), sehingga akun lain tidak dapat membaca catatan atau berkas privat Anda.",
+          },
+          {
+            q: "Apakah saya bisa mengekspor atau menghapus data dan akun?",
+            a: "Ya, arsip pribadi ditujukan untuk kendali pemilik akun; penghapusan catatan/dokumen tersedia di dashboard dan alur penghapusan akun dikelola bertahap.",
+          },
+          {
+            q: "Ke mana saya menghubungi bantuan atau membaca tautan legal?",
+            a: "Gunakan kontak bantuan cs@sehatsaku.id untuk kendala teknis, serta tautan Kebijakan Privasi dan Syarat & Ketentuan di bagian bawah.",
+          },
+        ],
+      },
+      closing: {
+        title: "Siap menyusun riwayat kesehatan pertama Anda?",
+        desc: "Buat akun untuk mulai mencatat kunjungan, obat, alergi, dan dokumen privat.",
+        ctaPrimary: "Buat Akun",
+        ctaSecondary: "Masuk",
+      },
+    },
   },
   en: {
-    eyebrow: "Personal Health Record · Private",
-    title: "When a clinician asks about past meds and allergies, your notes are already in your pocket.",
-    lead: "Sehat Saku brings visit timelines, lab files, medications, and allergies into one account you manage yourself—no social feed and no diagnostic claims.",
-    ctaPrimary: "Create Account",
-    ctaSecondary: "Sign In",
-    facts: [
-      { k: "4 core modules", v: "Visits, docs, meds, allergies" },
-      { k: "Data isolation", v: "RLS per user_id in PostgreSQL" },
-      { k: "File formats", v: "PDF, JPG, PNG (up to 10 MB)" },
-    ],
-    specimenTitle: "INTERACTIVE PREVIEW",
-    specimenBadge: "Account owner only",
-    specimenTabs: [
-      {
-        id: "visit",
-        label: "Visits",
-        meta: "Oct 12, 2026 · Primary Care Clinic",
-        heading: "Blood pressure check & medication review",
-        note: "Personal note: bring last month's complete blood count for side-by-side comparison.",
-        cells: [
-          { k: "Category", v: "Visit", s: "Routine follow-up" },
-          { k: "Linked file", v: "1 document", s: "Lab_Result_Oct.pdf" },
-        ],
-        foot: "Last updated by you",
-      },
-      {
-        id: "meds",
-        label: "Meds & Allergies",
-        meta: "Self-recorded status",
-        heading: "Amoxicillin (Allergy) · Amlodipine (Active)",
-        note: "Separate active medications, stopped courses, and previously recorded reactions.",
-        cells: [
-          { k: "Recorded allergy", v: "Amoxicillin", s: "Reaction: skin rash" },
-          { k: "Medication", v: "Amlodipine 5mg", s: "Status: taking" },
-        ],
-        foot: "Not a substitute for pharmacist/doctor advice",
-      },
-      {
-        id: "docs",
-        label: "Documents",
-        meta: "Private bucket: medical-documents",
-        heading: "Referral Letters & Lab Panels",
-        note: "Files are not public; viewing uses time-limited signed URLs for your session.",
-        cells: [
-          { k: "Valid types", v: "PDF / JPG / PNG", s: "MIME & size checks" },
-          { k: "Ownership", v: "Per-UID prefix", s: "Synced DB + storage delete" },
-        ],
-        foot: "Auth-bound access",
-      },
-    ],
-    situationsTag: "REAL CONTEXT",
-    situationsTitle: "Three exam-room moments where details easily slip",
-    situations: [
-      {
-        num: "01",
-        icon: "clinic",
-        title: "Switching clinics or seeing a covering doctor",
-        desc: "Recalling symptom order, last visit dates, and prior referrals is faster when indexed.",
-      },
-      {
-        num: "02",
-        icon: "pill",
-        title: "Therapy review & medication history",
-        desc: "Dosages and schedules you previously tried help clinicians interpret past responses.",
-      },
-      {
-        num: "03",
-        icon: "shield",
-        title: "Allergy alerts that stay visible",
-        desc: "Triggers and reaction severity stay easy to verify before a new prescription is filled.",
-      },
-    ],
-    compareTag: "COMPARISON",
-    compareTitle: "Why chats and camera rolls fall short",
-    compareCols: ["Aspect", "Chats / Camera Roll", "Sehat Saku"],
-    compareRows: [
-      [
-        "History retrieval",
-        "Buried under memes, receipts, screenshots",
-        "Separated by visit, med, allergy, condition",
+    hero: {
+      eyebrow: "Personal Health Record · Centralized",
+      title: "Keep your personal health history in one pocket—no physical binders.",
+      lead: "Sehat Saku brings visits, files, medications, and allergies together so you no longer carry stacks of paper when switching care facilities.",
+      ctaPrimary: "Sign Up",
+      ctaSecondary: "Sign In",
+      pillars: [
+        { k: "No paper binders", v: "Centralized archive across clinics" },
+        { k: "Owner control", v: "Permissions & codes on your terms" },
+        { k: "Honest boundaries", v: "Not diagnosis or emergency triage" },
       ],
-      [
-        "Attachment context",
-        "Rarely tied to date & facility",
-        "Scoped to account & visit foreign keys",
+    },
+    specimen: {
+      label: "POCKET SUMMARY",
+      badge: "Private",
+      tabs: [
+        {
+          id: "identity",
+          tab: "Identity",
+          meta: "MR-2026-014 · Blood Type O+",
+          title: "Core Profile & Referrals",
+          desc: "Coverage details, primary facility, referral letters, and emergency contacts side by side.",
+          cells: [
+            { k: "Facility", v: "Clinic / Hosp.", s: "Active referral" },
+            { k: "Emergency", v: "2 contacts", s: "Quick access" },
+          ],
+        },
+        {
+          id: "records",
+          tab: "Records",
+          meta: "Summary · Labs · Vaccines",
+          title: "Documents & Med List",
+          desc: "Imaging reports, recorded allergies, diagnoses/procedures, and PDF/JPG/PNG uploads.",
+          cells: [
+            { k: "Allergies", v: "Logged", s: "Status & reaction" },
+            { k: "Files", v: "Private", s: "Account-scoped" },
+          ],
+        },
+        {
+          id: "consent",
+          tab: "Consent",
+          meta: "Interoperability & Access",
+          title: "Cross-Facility Approval",
+          desc: "Manage summary sharing or temporary access codes for clinicians during visits.",
+          cells: [
+            { k: "Ecosystem", v: "SATUSEHAT", s: "Aligned direction" },
+            { k: "Revocation", v: "Anytime", s: "Full control" },
+          ],
+        },
       ],
-      [
-        "Access control",
-        "Prone to stray backups/exports",
-        "Per-user RLS + private signed URLs",
-      ],
-      ["At-a-glance clarity", "Endless scrolling", "Counts & status in the dashboard"],
-    ],
-    archTag: "ARCHITECTURE & LIMITS",
-    archTitle: "Built with explicit boundaries from day one",
-    archItems: [
-      {
-        num: "01",
-        label: "Row-Level Security",
-        val: "Enabled across profiles, medical_visits, conditions, allergies, medications, and documents.",
+    },
+    sections: {
+      identity: {
+        tag: "01 · PATIENT IDENTITY & CORE DETAILS",
+        title: "A profile ready for intake desks and urgent check-ins",
+        desc: "Stores medical record numbers, core demographics, blood type, insurance/eligibility notes, referrals, primary facilities, and emergency contacts.",
+        items: [
+          "Medical record number & core identity",
+          "Blood type & insurance/eligibility notes",
+          "Referrals, primary facility & emergency contacts",
+        ],
       },
-      {
-        num: "02",
-        label: "Relational integrity",
-        val: "Composite foreign key (visit_id, user_id) prevents cross-account linking.",
+      records: {
+        tag: "02 · MEDICAL HISTORY & DOCUMENT SUMMARY",
+        title: "Summaries, diagnostics, and therapy notes in one timeline",
+        desc: "Fast access to medical summaries, lab/radiology results, medications, allergies, diagnoses/procedures, immunizations, and uploaded documents.",
+        items: [
+          "Medical summaries, diagnoses & procedures",
+          "Lab/radiology results & file uploads",
+          "Medications, allergies & immunizations",
+        ],
       },
-      {
-        num: "03",
-        label: "Storage hygiene",
-        val: "Document deletion removes storage objects alongside metadata rows.",
+      interop: {
+        tag: "03 · INTEROPERABILITY & CONSENT",
+        title: "Data exchange that respects explicit permission",
+        desc: "Aligned toward cross-facility exchange (such as the SATUSEHAT ecosystem) with user-controlled permissions or access codes for clinicians.",
+        items: [
+          { label: "Ecosystem stance", val: "Structured records prepared for cross-facility exchange." },
+          { label: "Codes & scope", val: "You decide when summaries are shared and when access ends." },
+          { label: "Source clarity", val: "Keeps self-entered notes distinct from official clinic records." },
+        ],
       },
-      {
-        num: "04",
-        label: "Clinical scope",
-        val: "Personal archive—not emergency triage or automated diagnosis.",
+      security: {
+        tag: "04 · SECURITY & DATA PRIVACY",
+        title: "Encryption, layered auth, and cross-user isolation",
+        desc: "Records and files stay scoped to the owning account with user isolation, protected sessions, and clear policy links.",
+        links: [
+          { label: "Privacy Policy", href: "/login#privacy" },
+          { label: "Terms & Conditions", href: "/register#terms" },
+        ],
       },
-    ],
-    faqTag: "FAQ",
-    faqTitle: "Common questions before signing up",
-    faqs: [
-      {
-        q: "Can other users read my Sehat Saku records?",
-        a: "No. PostgreSQL Row-Level Security (RLS) restricts reads and writes to rows matching your authenticated auth.uid().",
+      steps: {
+        tag: "05 · HOW IT WORKS",
+        title: "Four steps from sign-up to clinic readiness",
+        list: [
+          { n: "1", title: "Sign up & verify", desc: "Create an account and confirm email to activate your space." },
+          { n: "2", title: "Complete profile & upload", desc: "Add core identity, emergency contacts, labs, and referrals." },
+          { n: "3", title: "Manage meds & allergies", desc: "Track active/stopped medications, dosages, and reactions." },
+          { n: "4", title: "Share at your visit", desc: "Present your summary or consent code with your clinician." },
+        ],
       },
-      {
-        q: "Which medical document formats are supported?",
-        a: "PDF, JPG/JPEG, and PNG up to 10 MB per file, stored inside a private bucket.",
+      comms: {
+        tag: "06 · COMMUNICATION & BASIC SERVICES",
+        title: "Appointments, follow-ups, and service requests",
+        desc: "Keep upcoming visit dates, questions for clinicians, post-visit notes, and service request drafts with care providers.",
       },
-      {
-        q: "How do I switch light/dark theme or language here?",
-        a: "Open the Accessibility button in the top-right bar to toggle Light/Dark theme and Indonesian/English.",
+      emergency: {
+        tag: "07 · EMERGENCY READINESS & CLINICAL LIMITS",
+        title: "Clear boundaries, visible critical details",
+        desc: "Sehat Saku does not replace diagnosis, medical advice, or emergency triage. In emergencies, contact local emergency services; blood type, severe allergies, and emergency contacts sit up front for fast reference.",
       },
-    ],
-    closingTitle: "Ready to organize your first health record?",
-    closingDesc: "Create an account to start logging visits, medications, allergies, and private files.",
-    startLink: "Start logging →",
+      roadmap: {
+        tag: "08 · ROADMAP / ADVANCED MODULES",
+        title: "Clearly separated from active core features",
+        note: "Planned or future modules—not mixed into the active core archive:",
+        items: [
+          "Scheduled medication reminders",
+          "Wearable sync",
+          "Telehealth visits",
+          "Guided self-screening",
+          "Risk analytics",
+        ],
+      },
+      faq: {
+        tag: "09 · FAQ & SUPPORT",
+        title: "Short answers to common objections",
+        items: [
+          {
+            q: "How are security and access rights enforced?",
+            a: "Per-user ownership and authentication rules restrict access so other accounts cannot read your records or private files.",
+          },
+          {
+            q: "Can I export or delete my data and account?",
+            a: "Record and document removal are available in the workspace, while full account deletion follows staged verification.",
+          },
+          {
+            q: "Where can I reach support or legal links?",
+            a: "Contact cs@sehatsaku.id for technical help, and review Privacy Policy and Terms & Conditions below.",
+          },
+        ],
+      },
+      closing: {
+        title: "Ready to organize your first health record?",
+        desc: "Create an account to start logging visits, medications, allergies, and private documents.",
+        ctaPrimary: "Create Account",
+        ctaSecondary: "Sign In",
+      },
+    },
   },
 };
 
 export default function HomePage() {
   const [lang, setLang] = useState("id");
-  const [activeTab, setActiveTab] = useState("visit");
+  const [activeTab, setActiveTab] = useState("identity");
   const [openFaq, setOpenFaq] = useState(0);
 
   useEffect(() => {
@@ -341,202 +325,185 @@ export default function HomePage() {
   }, []);
 
   const t = COPY[lang] || COPY.id;
-  const currentSpecimen =
-    t.specimenTabs.find((tab) => tab.id === activeTab) || t.specimenTabs[0];
+  const spec = t.specimen.tabs.find((x) => x.id === activeTab) || t.specimen.tabs[0];
 
   return (
     <div className="lp-wrap">
-      {/* HERO */}
+      {/* 1. HERO & PROPOSISI NILAI INTI */}
       <section className="lp-hero lp-hero-enter" aria-labelledby="lp-hero-title">
         <div className="lp-hero-main">
           <div>
             <span className="eyebrow lp-stagger" style={{ "--stagger": "0ms" }}>
-              {t.eyebrow}
+              {t.hero.eyebrow}
             </span>
-            <h1
-              id="lp-hero-title"
-              className="lp-hero-title lp-stagger"
-              style={{ "--stagger": "70ms" }}
-            >
-              {t.title}
+            <h1 id="lp-hero-title" className="lp-hero-title lp-stagger" style={{ "--stagger": "70ms" }}>
+              {t.hero.title}
             </h1>
             <p className="lp-hero-sub lp-stagger" style={{ "--stagger": "140ms" }}>
-              {t.lead}
+              {t.hero.lead}
             </p>
-
             <div className="lp-cta-row lp-stagger" style={{ "--stagger": "210ms" }}>
               <Link href="/register" className="btn btn-primary lp-cta-primary">
-                {t.ctaPrimary}
+                {t.hero.ctaPrimary}
               </Link>
               <Link href="/login" className="btn btn-secondary">
-                {t.ctaSecondary}
+                {t.hero.ctaSecondary}
               </Link>
             </div>
           </div>
 
           <div className="lp-facts lp-stagger" style={{ "--stagger": "280ms" }}>
-            {t.facts.map((f) => (
-              <div key={f.k} className="lp-fact">
-                <strong>{f.k}</strong>
-                <span>{f.v}</span>
+            {t.hero.pillars.map((p) => (
+              <div key={p.k} className="lp-fact">
+                <strong>{p.k}</strong>
+                <span>{p.v}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* INTERACTIVE SPECIMEN */}
-        <aside
-          className="lp-card-preview lp-stagger"
-          style={{ "--stagger": "180ms" }}
-          aria-label={t.specimenTitle}
-        >
+        <aside className="lp-card-preview lp-stagger" style={{ "--stagger": "180ms" }}>
           <div className="lp-preview-head">
-            <span className="lp-preview-kicker">{t.specimenTitle}</span>
-            <span className="badge">{t.specimenBadge}</span>
+            <span className="lp-preview-kicker">{t.specimen.label}</span>
+            <span className="badge">{t.specimen.badge}</span>
           </div>
-
           <div className="lp-specimen-tabs" role="tablist">
-            {t.specimenTabs.map((tab) => (
+            {t.specimen.tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={tab.id === currentSpecimen.id}
+                aria-selected={tab.id === spec.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={
-                  tab.id === currentSpecimen.id
-                    ? "lp-specimen-tab lp-specimen-tab-active"
-                    : "lp-specimen-tab"
-                }
+                className={tab.id === spec.id ? "lp-specimen-tab lp-specimen-tab-active" : "lp-specimen-tab"}
               >
-                {tab.label}
+                {tab.tab}
               </button>
             ))}
           </div>
-
-          <div key={currentSpecimen.id} className="lp-preview-visit" role="tabpanel">
-            <div className="visit-meta">{currentSpecimen.meta}</div>
-            <div className="visit-title">{currentSpecimen.heading}</div>
-            <p className="muted" style={{ marginTop: "6px" }}>
-              {currentSpecimen.note}
-            </p>
+          <div key={spec.id} className="lp-preview-visit" role="tabpanel">
+            <div className="visit-meta">{spec.meta}</div>
+            <div className="visit-title">{spec.title}</div>
+            <p className="muted" style={{ marginTop: "6px" }}>{spec.desc}</p>
           </div>
-
           <div className="lp-preview-grid">
-            {currentSpecimen.cells.map((cell) => (
-              <div key={cell.k} className="lp-mini-box">
-                <span className="lp-mini-k">{cell.k}</span>
-                <strong className="lp-mini-v">{cell.v}</strong>
-                <span className="lp-mini-s">{cell.s}</span>
+            {spec.cells.map((c) => (
+              <div key={c.k} className="lp-mini-box">
+                <span className="lp-mini-k">{c.k}</span>
+                <strong className="lp-mini-v">{c.v}</strong>
+                <span className="lp-mini-s">{c.s}</span>
               </div>
             ))}
-          </div>
-
-          <div className="lp-preview-foot">
-            <span>{currentSpecimen.foot}</span>
-            <Link href="/register" className="lp-inline-link">
-              {t.startLink}
-            </Link>
           </div>
         </aside>
       </section>
 
-      {/* REAL CONTEXT */}
-      <RevealOnScroll as="section" className="lp-section" delayMs={0}>
-        <div className="lp-section-head">
-          <span className="lp-section-tag">{t.situationsTag}</span>
-          <h2 id="lp-why-title" className="title-lg">
-            {t.situationsTitle}
-          </h2>
-        </div>
+      {/* 2. IDENTITAS PASIEN & 3. RINGKASAN RIWAYAT & DOKUMEN */}
+      <RevealOnScroll as="section" className="lp-situation-grid">
+        <article className="lp-situation-item">
+          <span className="lp-section-tag">{t.sections.identity.tag}</span>
+          <h2 className="title-md">{t.sections.identity.title}</h2>
+          <p className="muted" style={{ marginBottom: "12px" }}>{t.sections.identity.desc}</p>
+          <ul className="muted" style={{ margin: 0, paddingLeft: "18px" }}>
+            {t.sections.identity.items.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+        </article>
 
-        <div className="lp-situation-grid">
-          {t.situations.map((item, i) => (
-            <RevealOnScroll
-              key={item.num}
-              as="article"
-              className="lp-situation-item"
-              delayMs={i * 75}
-            >
-              <div className="lp-situation-top">
-                <span className="lp-num">{item.num}</span>
-                <span className="lp-icon-badge">
-                  <SituationIcon kind={item.icon} />
-                </span>
+        <article className="lp-situation-item">
+          <span className="lp-section-tag">{t.sections.records.tag}</span>
+          <h2 className="title-md">{t.sections.records.title}</h2>
+          <p className="muted" style={{ marginBottom: "12px" }}>{t.sections.records.desc}</p>
+          <ul className="muted" style={{ margin: 0, paddingLeft: "18px" }}>
+            {t.sections.records.items.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+        </article>
+      </RevealOnScroll>
+
+      {/* 4. INTEROPERABILITAS & CONSENT + 5. KEAMANAN & PRIVASI */}
+      <RevealOnScroll as="section" className="lp-split-band">
+        <div className="panel">
+          <span className="lp-section-tag">{t.sections.interop.tag}</span>
+          <h2 className="title-lg">{t.sections.interop.title}</h2>
+          <p className="muted" style={{ marginBottom: "14px" }}>{t.sections.interop.desc}</p>
+          <dl className="lp-arch-list" style={{ gridTemplateColumns: "1fr" }}>
+            {t.sections.interop.items.map((row) => (
+              <div key={row.label} className="lp-arch-item">
+                <div>
+                  <div className="lp-arch-label">{row.label}</div>
+                  <p className="lp-arch-desc">{row.val}</p>
+                </div>
               </div>
-              <h3 className="title-md">{item.title}</h3>
-              <p className="muted">{item.desc}</p>
-            </RevealOnScroll>
-          ))}
+            ))}
+          </dl>
+        </div>
+
+        <div className="panel lp-arch-panel">
+          <span className="lp-section-tag">{t.sections.security.tag}</span>
+          <h2 className="title-lg">{t.sections.security.title}</h2>
+          <p className="muted" style={{ marginBottom: "18px" }}>{t.sections.security.desc}</p>
+          <div className="lp-cta-row">
+            {t.sections.security.links.map((lnk) => (
+              <Link key={lnk.href} href={lnk.href} className="btn btn-secondary">
+                {lnk.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </RevealOnScroll>
 
-      {/* FULL-WIDTH CLEAN COMPARISON */}
-      <RevealOnScroll as="section" className="lp-section" delayMs={40}>
+      {/* 6. ALUR CARA KERJA SINGKAT */}
+      <RevealOnScroll as="section" className="lp-section">
         <div className="lp-section-head">
-          <span className="lp-section-tag">{t.compareTag}</span>
-          <h2 id="lp-compare-title" className="title-lg">
-            {t.compareTitle}
-          </h2>
+          <span className="lp-section-tag">{t.sections.steps.tag}</span>
+          <h2 className="title-lg">{t.sections.steps.title}</h2>
         </div>
-
-        <div className="lp-table-wrap lp-table-clean">
-          <table className="lp-table">
-            <thead>
-              <tr>
-                {t.compareCols.map((col) => (
-                  <th key={col}>{col}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {t.compareRows.map((row) => (
-                <tr key={row[0]}>
-                  <td>
-                    <strong>{row[0]}</strong>
-                  </td>
-                  <td className="muted">{row[1]}</td>
-                  <td className="lp-table-accent">{row[2]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </RevealOnScroll>
-
-      {/* ARCHITECTURE & LIMITS */}
-      <RevealOnScroll as="section" className="lp-section" delayMs={40}>
-        <div className="lp-section-head">
-          <span className="lp-section-tag">{t.archTag}</span>
-          <h2 id="lp-arch-title" className="title-lg">
-            {t.archTitle}
-          </h2>
-        </div>
-
         <ol className="lp-arch-list">
-          {t.archItems.map((item) => (
-            <li key={item.label} className="lp-arch-item">
-              <span className="lp-arch-num">{item.num}</span>
+          {t.sections.steps.list.map((s) => (
+            <li key={s.n} className="lp-arch-item">
+              <span className="lp-arch-num">0{s.n}</span>
               <div>
-                <div className="lp-arch-label">{item.label}</div>
-                <p className="lp-arch-desc">{item.val}</p>
+                <div className="lp-arch-label">{s.title}</div>
+                <p className="lp-arch-desc">{s.desc}</p>
               </div>
             </li>
           ))}
         </ol>
       </RevealOnScroll>
 
-      {/* FAQ ACCORDION */}
-      <RevealOnScroll as="section" className="lp-section" delayMs={40}>
-        <div className="lp-section-head">
-          <span className="lp-section-tag">{t.faqTag}</span>
-          <h2 id="lp-faq-title" className="title-lg">
-            {t.faqTitle}
-          </h2>
-        </div>
+      {/* 7. KOMUNIKASI & LAYANAN DASAR + 8. KESIAPAN DARURAT & BATASAN */}
+      <RevealOnScroll as="section" className="lp-situation-grid">
+        <article className="lp-situation-item">
+          <span className="lp-section-tag">{t.sections.comms.tag}</span>
+          <h2 className="title-md">{t.sections.comms.title}</h2>
+          <p className="muted">{t.sections.comms.desc}</p>
+        </article>
+        <article className="lp-situation-item">
+          <span className="lp-section-tag">{t.sections.emergency.tag}</span>
+          <h2 className="title-md">{t.sections.emergency.title}</h2>
+          <p className="muted">{t.sections.emergency.desc}</p>
+        </article>
+      </RevealOnScroll>
 
+      {/* 9. FITUR LANJUTAN / ROADMAP */}
+      <RevealOnScroll as="section" className="panel">
+        <span className="lp-section-tag">{t.sections.roadmap.tag}</span>
+        <h2 className="title-lg">{t.sections.roadmap.title}</h2>
+        <p className="muted" style={{ marginBottom: "14px" }}>{t.sections.roadmap.note}</p>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          {t.sections.roadmap.items.map((item) => (
+            <span key={item} className="badge">{item}</span>
+          ))}
+        </div>
+      </RevealOnScroll>
+
+      {/* 10. FAQ & PENUTUP CTA */}
+      <RevealOnScroll as="section" className="lp-section">
+        <div className="lp-section-head">
+          <span className="lp-section-tag">{t.sections.faq.tag}</span>
+          <h2 className="title-lg">{t.sections.faq.title}</h2>
+        </div>
         <div className="lp-faq-list">
-          {t.faqs.map((item, idx) => {
+          {t.sections.faq.items.map((item, idx) => {
             const expanded = openFaq === idx;
             return (
               <div key={item.q} className="lp-faq-item">
@@ -547,31 +514,34 @@ export default function HomePage() {
                   className="lp-faq-trigger"
                 >
                   <span>{item.q}</span>
-                  <span aria-hidden="true" className="lp-faq-icon">
-                    {expanded ? "−" : "+"}
-                  </span>
+                  <span aria-hidden="true" className="lp-faq-icon">{expanded ? "−" : "+"}</span>
                 </button>
-                {expanded && <p className="lp-faq-body">{item.a}</p>}
+                <div className={`lp-faq-collapse ${expanded ? "is-open" : ""}`}>
+                  <div className="lp-faq-collapse-inner">
+                    <p className="lp-faq-body">{item.a}</p>
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
-      </RevealOnScroll>
 
-      {/* FINAL CTA BANNER */}
-      <RevealOnScroll as="section" className="lp-closing-wrap" delayMs={60}>
-        <div className="lp-closing">
-          <div>
-            <h2 className="title-lg">{t.closingTitle}</h2>
-            <p className="muted">{t.closingDesc}</p>
-          </div>
-          <div className="lp-cta-row">
-            <Link href="/register" className="btn btn-primary lp-cta-primary">
-              {t.ctaPrimary}
-            </Link>
-            <Link href="/login" className="btn btn-outline-stroke">
-              {t.ctaSecondary}
-            </Link>
+        <div className="lp-closing-wrap">
+          <div className="lp-closing" style={{ marginBottom: 0 }}>
+            <div>
+              <h2 className="title-lg" style={{ marginBottom: "6px" }}>
+                {t.sections.closing.title}
+              </h2>
+              <p className="muted">{t.sections.closing.desc}</p>
+            </div>
+            <div className="lp-cta-row">
+              <Link href="/register" className="btn btn-primary lp-cta-primary">
+                {t.sections.closing.ctaPrimary}
+              </Link>
+              <Link href="/login" className="btn btn-outline-stroke">
+                {t.sections.closing.ctaSecondary}
+              </Link>
+            </div>
           </div>
         </div>
       </RevealOnScroll>

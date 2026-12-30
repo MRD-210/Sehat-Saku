@@ -1075,3 +1075,41 @@
     will-change: auto !important;
   }
 }
+/* FAQ smooth ease-out accordion */
+.lp-faq-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0, 0, 0.2, 1),
+    opacity 220ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.lp-faq-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.lp-faq-collapse-inner {
+  overflow: hidden;
+}
+
+.lp-faq-body {
+  margin: 0;
+  padding: 0 20px 18px;
+}
+
+.footer-cta-only {
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-faq-collapse {
+    transition: none;
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
