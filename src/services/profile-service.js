@@ -1,4 +1,3 @@
-
 import { supabase } from "../lib/supabase";
 
 export const PROFILE_AVATAR_BUCKET = "profile-avatars";
@@ -8,6 +7,8 @@ const PROFILE_COLUMNS = [
   "id",
   "full_name",
   "nickname",
+  "email",
+  "date_of_birth",
   "phone",
   "blood_type",
   "emergency_contact_name",
@@ -36,6 +37,39 @@ function getImageExtension(mimeType) {
   if (mimeType === "image/png") return "png";
   if (mimeType === "image/webp") return "webp";
   return "jpg";
+}
+
+export function formatEmergencyBirthSummary(dateOfBirth, isEn = false) {
+  if (!dateOfBirth) {
+    return {
+      formatted: "-",
+      ageText: isEn ? "Not set" : "Belum diisi",
+    };
+  }
+
+  const normalized = String(dateOfBirth).slice(0, 10);
+  const parsed = new Date(`${normalized}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return { formatted: String(dateOfBirth), ageText: "-" };
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - parsed.getFullYear();
+  const monthDiff = today.getMonth() - parsed.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < parsed.getDate())) {
+    age -= 1;
+  }
+
+  const formatted = parsed.toLocaleDateString(isEn ? "en-US" : "id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
+  const safeAge = Math.max(0, age);
+  const ageText = isEn ? `${safeAge} yrs` : `${safeAge} thn`;
+
+  return { formatted, ageText };
 }
 
 async function uploadLegacyAvatar(userId, dataUrl) {
@@ -117,6 +151,12 @@ export async function loadAndMigrateUserProfile(userId, authUser) {
 
     const legacyPhone = (
       localStorage.getItem(`ss-phone-${userId}`) || ""
+    ).trim();
+
+    const legacyBirthDate = (
+      localStorage.getItem(`ss-dob-${userId}`) ||
+      localStorage.getItem(`ss-birth-date-${userId}`) ||
+      ""
     ).trim();
 
     const legacyAvatar =
@@ -242,6 +282,14 @@ export async function loadAndMigrateUserProfile(userId, authUser) {
         ? profile.nickname
         : legacyNickname,
 
+      email: isNonEmpty(profile.email)
+        ? profile.email
+        : authUser?.email || null,
+
+      date_of_birth: isNonEmpty(profile.date_of_birth)
+        ? profile.date_of_birth
+        : legacyBirthDate || null,
+
       phone: isNonEmpty(profile.phone)
         ? profile.phone
         : legacyPhone || null,
@@ -354,12 +402,14 @@ export async function saveProfileFields(userId, fields) {
     };
   }
 
+  const { email: _ignoredEmail, ...safeFields } = fields || {};
+
   const { error } = await supabase
     .from("profiles")
     .upsert(
       {
         id: userId,
-        ...fields,
+        ...safeFields,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "id" }

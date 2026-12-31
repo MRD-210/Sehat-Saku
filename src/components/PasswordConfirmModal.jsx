@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import PasswordInput from "./PasswordInput";
 
 export default function PasswordConfirmModal({
   open,
@@ -39,9 +40,8 @@ export default function PasswordConfirmModal({
         <form onSubmit={handleSubmit}>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="confirmAccountPassword">{passwordLabel}</label>
-            <input
+            <PasswordInput
               id="confirmAccountPassword"
-              type="password"
               required
               autoComplete="current-password"
               value={password}

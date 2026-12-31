@@ -2,75 +2,98 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { supabase, isSupabaseConfigured } from "../../lib/supabase";
-import SmartAlert from "../../components/SmartAlert";
+import { supabase } from "../../lib/supabase";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
     setMessage("");
+    setLoading(true);
 
-    if (!isSupabaseConfigured || !supabase) {
-      setMessage("Konfigurasi sistem belum siap. Periksa pengaturan Supabase.");
-      return;
+    try {
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
+      const redirectTo = `${origin}/reset-password`;
+
+      const { error: resetError } =
+        await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo,
+        });
+
+      if (resetError) {
+        setError(
+          resetError.message ||
+            "Gagal mengirim tautan reset kata sandi. Periksa kembali email Anda."
+        );
+        return;
+      }
+
+      setMessage(
+        "Tautan reset kata sandi sekali klik telah dikirim. Cek kotak masuk atau folder spam Anda."
+      );
+    } catch (err) {
+      setError(
+        err?.message || "Terjadi kesalahan saat mengirim tautan reset."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) return;
-
-    setSubmitting(true);
-    const redirectTo = `${window.location.origin}/reset-password`;
-    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo });
-    setSubmitting(false);
-
-    if (error) {
-      setMessage(error.message || "Permintaan pemulihan kata sandi belum berhasil dikirim.");
-      return;
-    }
-
-    setMessage("Jika alamat email terdaftar, tautan pemulihan akan dikirim ke email tersebut.");
   }
 
   return (
-    <div className="auth-wrap">
-      <div className="panel">
-        <h1 className="title-lg">Lupa kata sandi?</h1>
-        <p className="muted" style={{ marginBottom: "18px" }}>
-          Masukkan email akun Sehat Saku untuk meminta tautan pemulihan kata sandi.
-        </p>
-
-        <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="recoveryEmail">Email</label>
-            <input
-              id="recoveryEmail"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="control"
-              placeholder="nama@email.com"
-            />
-          </div>
-
-          {message && <div className="alert alert-info" role="status">{message}</div>}
-
-          <button type="submit" disabled={submitting} className="btn btn-primary" style={{ width: "100%" }}>
-            {submitting ? "Mengirim..." : "Kirim tautan pemulihan"}
-          </button>
-        </form>
-
-        <p className="muted" style={{ marginTop: "16px", textAlign: "center" }}>
-          <Link href="/login" style={{ color: "var(--accent)", fontWeight: 600 }}>
-            Kembali ke halaman masuk
-          </Link>
-        </p>
+    <div className="panel auth-card">
+      <div className="auth-head-row">
+        <span className="eyebrow" style={{ marginBottom: 0 }}>
+          Pemulihan Akun
+        </span>
+        <span className="badge">Sehat Saku</span>
       </div>
+
+      <h1 className="title-lg" style={{ marginTop: 12, marginBottom: 6 }}>
+        Lupa Kata Sandi
+      </h1>
+      <p className="muted" style={{ marginBottom: 20 }}>
+        Masukkan email akun Anda. Kami akan mengirim tautan sekali klik untuk mengatur ulang kata sandi.
+      </p>
+
+      {error && <div className="alert alert-error">{error}</div>}
+      {message && <div className="alert alert-info">{message}</div>}
+
+      <form onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="forgotEmail">Email</label>
+          <input
+            id="forgotEmail"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="control"
+            placeholder="nama@email.com"
+            disabled={loading}
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="btn btn-primary"
+          style={{ width: "100%" }}
+          disabled={loading}
+        >
+          {loading ? "Mengirim..." : "Kirim Tautan Sekali Klik"}
+        </button>
+      </form>
+
+      <p className="muted" style={{ marginTop: 16, textAlign: "center" }}>
+        Sudah ingat kata sandi? <Link href="/login">Kembali ke Masuk</Link>
+      </p>
     </div>
   );
 }

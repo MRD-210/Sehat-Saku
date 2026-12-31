@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import SmartAlert from "../../components/SmartAlert";
+import PasswordInput from "../../components/PasswordInput";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -97,9 +98,8 @@ export default function LoginPage() {
 
           <div className="field">
             <label htmlFor="loginPassword">Kata sandi</label>
-            <input
+            <PasswordInput
               id="loginPassword"
-              type="password"
               required
               autoComplete="current-password"
               value={password}

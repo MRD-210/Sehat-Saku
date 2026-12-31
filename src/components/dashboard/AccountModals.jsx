@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { formatEmergencyBirthSummary } from "../../services/profile-service";
+
 function OutlineUserIcon({ size = 24 }) {
   return (
     <svg
@@ -17,6 +20,106 @@ function OutlineUserIcon({ size = 24 }) {
       <path d="M20 21a8 8 0 0 0-16 0" />
       <circle cx="12" cy="8" r="4" />
     </svg>
+  );
+}
+
+function EyeToggleIcon({ visible }) {
+  if (visible) {
+    return (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+        <path d="m2 2 20 20" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function PasswordFieldWithToggle({
+  id,
+  required,
+  autoFocus,
+  value,
+  onChange,
+  placeholder,
+  isEn,
+}) {
+  const [visible, setVisible] = useState(false);
+  const label = visible
+    ? isEn
+      ? "Hide password"
+      : "Sembunyikan kata sandi"
+    : isEn
+    ? "Show password"
+    : "Tampilkan kata sandi";
+
+  return (
+    <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+      <input
+        id={id}
+        type={visible ? "text" : "password"}
+        required={required}
+        autoFocus={autoFocus}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        className="control"
+        style={{ paddingRight: "42px" }}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((prev) => !prev)}
+        aria-pressed={visible}
+        aria-label={label}
+        title={label}
+        style={{
+          position: "absolute",
+          right: "6px",
+          top: "50%",
+          transform: "translateY(-50%)",
+          width: "32px",
+          height: "32px",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          border: "none",
+          borderRadius: "6px",
+          background: "transparent",
+          color: "var(--muted)",
+          cursor: "pointer",
+        }}
+      >
+        <EyeToggleIcon visible={visible} />
+      </button>
+    </div>
   );
 }
 
@@ -59,10 +162,30 @@ export default function AccountModals({
   userEmail,
   nickname,
   phoneNumber,
+  dateOfBirth = "",
+  birthDate = "",
+  onChangeDateOfBirth,
+  onChangeBirthDate,
+  onSaveDateOfBirth,
+  onSaveBirthDate,
+  uploadingAvatar = false,
+  avatarError = "",
   onAvatarUpload,
   onRemoveAvatar,
   onEditInSettings,
 }) {
+  const effectiveBirthDate = dateOfBirth || birthDate || "";
+  const handleBirthDateChange = onChangeDateOfBirth || onChangeBirthDate;
+  const handleBirthDateSave = onSaveDateOfBirth || onSaveBirthDate;
+  const birthSummary = formatEmergencyBirthSummary(effectiveBirthDate, isEn);
+
+  function handleFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    onAvatarUpload?.(e);
+    e.target.value = "";
+  }
+
   return (
     <>
       {/* Popup Ubah Email */}
@@ -118,8 +241,8 @@ export default function AccountModals({
 
             <p className="muted" style={{ marginBottom: "12px" }}>
               {isEn
-                ? "Enter your new email address. We will ask for your current password before sending verification."
-                : "Masukkan alamat email baru. Kami akan meminta kata sandi saat ini sebelum mengirim verifikasi."}
+                ? "Enter your new email address. After confirming your password, we will send a one-click confirmation link."
+                : "Masukkan alamat email baru. Setelah konfirmasi kata sandi, kami akan mengirim tautan konfirmasi sekali klik."}
             </p>
 
             <form onSubmit={onSubmitEmailModal}>
@@ -210,29 +333,27 @@ export default function AccountModals({
                 <label htmlFor="modalNewPassword">
                   {isEn ? "New Password" : "Kata Sandi Baru"}
                 </label>
-                <input
+                <PasswordFieldWithToggle
                   id="modalNewPassword"
-                  type="password"
                   required
                   autoFocus
                   value={newPassword}
                   onChange={(e) => onChangeNewPassword(e.target.value)}
                   placeholder={isEn ? "At least 8 characters" : "Minimal 8 karakter"}
-                  className="control"
+                  isEn={isEn}
                 />
               </div>
               <div className="field">
                 <label htmlFor="modalConfirmPassword">
                   {isEn ? "Confirm New Password" : "Konfirmasi Kata Sandi Baru"}
                 </label>
-                <input
+                <PasswordFieldWithToggle
                   id="modalConfirmPassword"
-                  type="password"
                   required
                   value={confirmPassword}
                   onChange={(e) => onChangeConfirmPassword(e.target.value)}
                   placeholder={isEn ? "Repeat new password" : "Ulangi kata sandi baru"}
-                  className="control"
+                  isEn={isEn}
                 />
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
@@ -278,7 +399,7 @@ export default function AccountModals({
               }}
             >
               <h2 id="confirmPasswordModalTitle" className="title-md" style={{ margin: 0 }}>
-                {isEn ? "Confirm Password" : "Konfirmasi Kata Sandi"}
+                {isEn ? "Confirm Account Change" : "Konfirmasi Perubahan Akun"}
               </h2>
               <button
                 type="button"
@@ -302,8 +423,8 @@ export default function AccountModals({
             <p className="muted" style={{ marginBottom: "12px" }}>
               {pendingSecurityAction?.type === "email"
                 ? isEn
-                  ? "Enter your current password before sending verification to your new email."
-                  : "Masukkan kata sandi saat ini sebelum mengirim verifikasi ke email baru."
+                  ? "Enter your current password to send a one-click confirmation link to your new email."
+                  : "Masukkan kata sandi saat ini untuk mengirim tautan konfirmasi sekali klik ke email baru."
                 : isEn
                 ? "Enter your current password to save your new password."
                 : "Masukkan kata sandi saat ini untuk menyimpan kata sandi baru."}
@@ -326,14 +447,12 @@ export default function AccountModals({
 
             <form onSubmit={onConfirmPasswordPopupSubmit}>
               <div className="field">
-                <input
-                  type="password"
-                  required
+                <PasswordFieldWithToggle
                   autoFocus
                   value={confirmPasswordInput}
                   onChange={(e) => onChangeConfirmPasswordInput(e.target.value)}
                   placeholder={isEn ? "Current password" : "Kata sandi saat ini"}
-                  className="control"
+                  isEn={isEn}
                 />
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
@@ -501,19 +620,34 @@ export default function AccountModals({
                 <div style={{ display: "flex", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
                   <label
                     className="btn btn-secondary"
-                    style={{ padding: "4px 10px", fontSize: "12px", cursor: "pointer" }}
+                    style={{
+                      padding: "4px 10px",
+                      fontSize: "12px",
+                      cursor: uploadingAvatar ? "not-allowed" : "pointer",
+                      opacity: uploadingAvatar ? 0.65 : 1,
+                    }}
                   >
-                    <span>{isEn ? "Change photo" : "Ubah foto"}</span>
+                    <span>
+                      {uploadingAvatar
+                        ? isEn
+                          ? "Uploading..."
+                          : "Mengunggah..."
+                        : isEn
+                        ? "Change photo"
+                        : "Ubah foto"}
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={onAvatarUpload}
+                      disabled={uploadingAvatar}
+                      onChange={handleFileChange}
                       style={{ display: "none" }}
                     />
                   </label>
                   {avatarUrl && (
                     <button
                       type="button"
+                      disabled={uploadingAvatar}
                       onClick={onRemoveAvatar}
                       className="btn btn-secondary"
                       style={{ padding: "4px 10px", fontSize: "12px" }}
@@ -522,6 +656,11 @@ export default function AccountModals({
                     </button>
                   )}
                 </div>
+                {avatarError && (
+                  <div style={{ color: "#dc2626", fontSize: "12px", marginTop: "6px" }}>
+                    {avatarError}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -534,6 +673,63 @@ export default function AccountModals({
                 <div className="stat-label">{isEn ? "Phone Number" : "No. Telepon"}</div>
                 <div style={{ fontWeight: 600, marginTop: "4px" }}>{phoneNumber || "-"}</div>
               </div>
+            </div>
+
+            {/* Ringkasan Darurat: Tanggal Lahir */}
+            <div
+              style={{
+                padding: "12px",
+                borderRadius: "12px",
+                border: `1px solid ${popupBorder}`,
+                backgroundColor: popupHover,
+                marginBottom: "14px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                  marginBottom: "8px",
+                }}
+              >
+                <span style={{ fontWeight: 700, fontSize: "13px" }}>
+                  {isEn ? "Emergency Summary · Birth Date" : "Ringkasan Darurat · Tanggal Lahir"}
+                </span>
+                <span className="badge">
+                  {birthSummary.formatted} · {birthSummary.ageText}
+                </span>
+              </div>
+
+              {typeof handleBirthDateChange === "function" && (
+                <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+                  <input
+                    type="date"
+                    value={effectiveBirthDate}
+                    onChange={(e) => handleBirthDateChange(e.target.value)}
+                    className="control"
+                    style={{ flex: "1 1 180px" }}
+                  />
+                  {typeof handleBirthDateSave === "function" && (
+                    <button
+                      type="button"
+                      onClick={handleBirthDateSave}
+                      disabled={savingAccount}
+                      className="btn btn-secondary"
+                      style={{ padding: "8px 12px", fontSize: "12px" }}
+                    >
+                      {savingAccount
+                        ? isEn
+                          ? "Saving..."
+                          : "Menyimpan..."
+                        : isEn
+                        ? "Save Birth Date"
+                        : "Simpan Tgl Lahir"}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>

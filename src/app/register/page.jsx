@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import SmartAlert from "../../components/SmartAlert";
+import PasswordInput from "../../components/PasswordInput";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -134,9 +135,8 @@ export default function RegisterPage() {
 
           <div className="field">
             <label htmlFor="regPassword">Kata sandi (wajib)</label>
-            <input
+            <PasswordInput
               id="regPassword"
-              type="password"
               required
               minLength={8}
               autoComplete="new-password"
@@ -149,9 +149,8 @@ export default function RegisterPage() {
 
           <div className="field">
             <label htmlFor="regConfirmPassword">Ulangi kata sandi (wajib)</label>
-            <input
+            <PasswordInput
               id="regConfirmPassword"
-              type="password"
               required
               minLength={8}
               autoComplete="new-password"
