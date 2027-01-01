@@ -20,6 +20,15 @@ const PROFILE_COLUMNS = [
   "medication_preferences",
 ].join(",");
 
+function isEnglishLang() {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem("ss-lang") === "en";
+}
+
+function pickMsg(idMsg, enMsg, isEn = isEnglishLang()) {
+  return isEn ? enMsg : idMsg;
+}
+
 function readJson(key, fallback = {}) {
   try {
     const value = localStorage.getItem(key);
@@ -86,7 +95,10 @@ async function uploadLegacyAvatar(userId, dataUrl) {
       return {
         path: null,
         error: new Error(
-          "Foto profil lama tidak memenuhi format atau ukuran yang didukung."
+          pickMsg(
+            "Foto profil lama tidak memenuhi format atau ukuran yang didukung.",
+            "Legacy profile photo does not meet the supported format or size."
+          )
         ),
       };
     }
@@ -111,7 +123,9 @@ export async function loadAndMigrateUserProfile(userId, authUser) {
     return {
       profile: null,
       avatarUrl: "",
-      error: new Error("Sesi pengguna tidak tersedia."),
+      error: new Error(
+        pickMsg("Sesi pengguna tidak tersedia.", "User session is unavailable.")
+      ),
     };
   }
 
@@ -133,127 +147,78 @@ export async function loadAndMigrateUserProfile(userId, authUser) {
       ? profile.medication_preferences
       : {};
 
-  const migrationComplete = Boolean(
-    preferences[LEGACY_MIGRATION_KEY]
-  );
-
-  const avatarMigrationPending = Boolean(
-    preferences.avatar_migration_pending
-  );
+  const migrationComplete = Boolean(preferences[LEGACY_MIGRATION_KEY]);
+  const avatarMigrationPending = Boolean(preferences.avatar_migration_pending);
 
   let avatarPath = profile.avatar_path || null;
   let avatarUrl = "";
 
   if (!migrationComplete || avatarMigrationPending) {
-    const legacyNickname = (
-      localStorage.getItem(`ss-nickname-${userId}`) || ""
-    ).trim();
-
-    const legacyPhone = (
-      localStorage.getItem(`ss-phone-${userId}`) || ""
-    ).trim();
-
+    const legacyNickname = (localStorage.getItem(`ss-nickname-${userId}`) || "").trim();
+    const legacyPhone = (localStorage.getItem(`ss-phone-${userId}`) || "").trim();
     const legacyBirthDate = (
       localStorage.getItem(`ss-dob-${userId}`) ||
       localStorage.getItem(`ss-birth-date-${userId}`) ||
       ""
     ).trim();
-
-    const legacyAvatar =
-      localStorage.getItem(`ss-avatar-${userId}`) || "";
-
+    const legacyAvatar = localStorage.getItem(`ss-avatar-${userId}`) || "";
     const legacyTheme = localStorage.getItem("ss-theme");
     const legacyLanguage = localStorage.getItem("ss-lang");
-
-    const legacyBloodType = localStorage.getItem(
-      `ss-blood-${userId}`
-    );
-
-    const legacyEmergencyName = localStorage.getItem(
-      `ss-ec-name-${userId}`
-    );
-
-    const legacyEmergencyPhone = localStorage.getItem(
-      `ss-ec-phone-${userId}`
-    );
-
-    const legacyEmergencyNotes = localStorage.getItem(
-      `ss-ec-notes-${userId}`
-    );
+    const legacyBloodType = localStorage.getItem(`ss-blood-${userId}`);
+    const legacyEmergencyName = localStorage.getItem(`ss-ec-name-${userId}`);
+    const legacyEmergencyPhone = localStorage.getItem(`ss-ec-phone-${userId}`);
+    const legacyEmergencyNotes = localStorage.getItem(`ss-ec-notes-${userId}`);
 
     const storedReminders =
-      preferences.reminders &&
-      typeof preferences.reminders === "object"
+      preferences.reminders && typeof preferences.reminders === "object"
         ? preferences.reminders
         : {};
-
     const storedTaken =
-      preferences.taken &&
-      typeof preferences.taken === "object"
+      preferences.taken && typeof preferences.taken === "object"
         ? preferences.taken
         : {};
 
-    const scopedReminders = readJson(
-      `ss-med-reminders-${userId}`,
-      null
-    );
-
-    const scopedTaken = readJson(
-      `ss-med-taken-${userId}`,
-      null
-    );
+    const scopedReminders = readJson(`ss-med-reminders-${userId}`, null);
+    const scopedTaken = readJson(`ss-med-taken-${userId}`, null);
 
     let legacyMedicationIds = new Set();
 
     if (!scopedReminders || !scopedTaken) {
-      const { data: ownMedications, error: medicationsError } =
-        await supabase
-          .from("medications")
-          .select("id")
-          .eq("user_id", userId);
+      const { data: ownMedications, error: medicationsError } = await supabase
+        .from("medications")
+        .select("id")
+        .eq("user_id", userId);
 
       if (!medicationsError) {
-        legacyMedicationIds = new Set(
-          (ownMedications || []).map((item) => item.id)
-        );
+        legacyMedicationIds = new Set((ownMedications || []).map((item) => item.id));
       }
     }
 
     const filterToOwnMedications = (value) =>
       Object.fromEntries(
-        Object.entries(
-          value && typeof value === "object" ? value : {}
-        ).filter(([id]) => legacyMedicationIds.has(id))
+        Object.entries(value && typeof value === "object" ? value : {}).filter(([id]) =>
+          legacyMedicationIds.has(id)
+        )
       );
 
     const reminders =
       Object.keys(storedReminders).length > 0
         ? storedReminders
-        : scopedReminders &&
-            typeof scopedReminders === "object"
-          ? scopedReminders
-          : filterToOwnMedications(
-              readJson("ss-med-reminders", {})
-            );
+        : scopedReminders && typeof scopedReminders === "object"
+        ? scopedReminders
+        : filterToOwnMedications(readJson("ss-med-reminders", {}));
 
     const taken =
       Object.keys(storedTaken).length > 0
         ? storedTaken
-        : scopedTaken &&
-            typeof scopedTaken === "object"
-          ? scopedTaken
-          : filterToOwnMedications(
-              readJson("ss-med-taken", {})
-            );
+        : scopedTaken && typeof scopedTaken === "object"
+        ? scopedTaken
+        : filterToOwnMedications(readJson("ss-med-taken", {}));
 
     let avatarUploadPending = false;
 
     if (!avatarPath && legacyAvatar.startsWith("data:image/")) {
-      const uploaded = await uploadLegacyAvatar(
-        userId,
-        legacyAvatar
-      );
-
+      const uploaded = await uploadLegacyAvatar(userId, legacyAvatar);
       if (uploaded.path) {
         avatarPath = uploaded.path;
       } else {
@@ -271,61 +236,35 @@ export async function loadAndMigrateUserProfile(userId, authUser) {
 
     const nextProfile = {
       id: userId,
-
       full_name: isNonEmpty(profile.full_name)
         ? profile.full_name
-        : authUser?.user_metadata?.full_name ||
-          authUser?.email ||
-          "",
-
-      nickname: isNonEmpty(profile.nickname)
-        ? profile.nickname
-        : legacyNickname,
-
-      email: isNonEmpty(profile.email)
-        ? profile.email
-        : authUser?.email || null,
-
+        : authUser?.user_metadata?.full_name || authUser?.email || "",
+      nickname: isNonEmpty(profile.nickname) ? profile.nickname : legacyNickname,
+      email: isNonEmpty(profile.email) ? profile.email : authUser?.email || null,
       date_of_birth: isNonEmpty(profile.date_of_birth)
         ? profile.date_of_birth
         : legacyBirthDate || null,
-
-      phone: isNonEmpty(profile.phone)
-        ? profile.phone
-        : legacyPhone || null,
-
+      phone: isNonEmpty(profile.phone) ? profile.phone : legacyPhone || null,
       blood_type: isNonEmpty(profile.blood_type)
         ? profile.blood_type
         : legacyBloodType || null,
-
-      emergency_contact_name: isNonEmpty(
-        profile.emergency_contact_name
-      )
+      emergency_contact_name: isNonEmpty(profile.emergency_contact_name)
         ? profile.emergency_contact_name
         : legacyEmergencyName || null,
-
-      emergency_contact_phone: isNonEmpty(
-        profile.emergency_contact_phone
-      )
+      emergency_contact_phone: isNonEmpty(profile.emergency_contact_phone)
         ? profile.emergency_contact_phone
         : legacyEmergencyPhone || null,
-
       emergency_notes: isNonEmpty(profile.emergency_notes)
         ? profile.emergency_notes
         : legacyEmergencyNotes || null,
-
       theme: ["light", "dark", "system"].includes(legacyTheme)
         ? legacyTheme
         : profile.theme || "light",
-
       language: ["id", "en"].includes(legacyLanguage)
         ? legacyLanguage
         : profile.language || "id",
-
       avatar_path: avatarPath,
-
       medication_preferences: nextPreferences,
-
       updated_at: new Date().toISOString(),
     };
 
@@ -341,15 +280,8 @@ export async function loadAndMigrateUserProfile(userId, authUser) {
       };
     }
 
-    localStorage.setItem(
-      `ss-med-reminders-${userId}`,
-      JSON.stringify(reminders)
-    );
-
-    localStorage.setItem(
-      `ss-med-taken-${userId}`,
-      JSON.stringify(taken)
-    );
+    localStorage.setItem(`ss-med-reminders-${userId}`, JSON.stringify(reminders));
+    localStorage.setItem(`ss-med-taken-${userId}`, JSON.stringify(taken));
 
     if (avatarPath) {
       localStorage.removeItem(`ss-avatar-${userId}`);
@@ -363,20 +295,15 @@ export async function loadAndMigrateUserProfile(userId, authUser) {
     .maybeSingle();
 
   if (refreshError) {
-    return {
-      profile: null,
-      avatarUrl: "",
-      error: refreshError,
-    };
+    return { profile: null, avatarUrl: "", error: refreshError };
   }
 
   const finalProfile = refreshed || profile;
 
   if (finalProfile.avatar_path) {
-    const { data: signed, error: signedError } =
-      await supabase.storage
-        .from(PROFILE_AVATAR_BUCKET)
-        .createSignedUrl(finalProfile.avatar_path, 60 * 60);
+    const { data: signed, error: signedError } = await supabase.storage
+      .from(PROFILE_AVATAR_BUCKET)
+      .createSignedUrl(finalProfile.avatar_path, 60 * 60);
 
     if (!signedError) {
       avatarUrl = signed?.signedUrl || "";
@@ -384,21 +311,18 @@ export async function loadAndMigrateUserProfile(userId, authUser) {
   }
 
   if (!avatarUrl) {
-    avatarUrl =
-      localStorage.getItem(`ss-avatar-${userId}`) || "";
+    avatarUrl = localStorage.getItem(`ss-avatar-${userId}`) || "";
   }
 
-  return {
-    profile: finalProfile,
-    avatarUrl,
-    error: null,
-  };
+  return { profile: finalProfile, avatarUrl, error: null };
 }
 
 export async function saveProfileFields(userId, fields) {
   if (!supabase || !userId) {
     return {
-      error: new Error("Sesi pengguna tidak tersedia."),
+      error: new Error(
+        pickMsg("Sesi pengguna tidak tersedia.", "User session is unavailable.")
+      ),
     };
   }
 
@@ -423,22 +347,23 @@ export async function uploadProfileAvatar(userId, file) {
     return {
       path: null,
       signedUrl: "",
-      error: new Error("Data foto profil tidak lengkap."),
+      error: new Error(
+        pickMsg("Data foto profil tidak lengkap.", "Profile photo data is incomplete.")
+      ),
     };
   }
 
-  const allowedTypes = [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-  ];
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
   if (!allowedTypes.includes(file.type)) {
     return {
       path: null,
       signedUrl: "",
       error: new Error(
-        "Format foto harus JPG, PNG, atau WebP."
+        pickMsg(
+          "Format foto harus JPG, PNG, atau WebP.",
+          "Photo format must be JPG, PNG, or WebP."
+        )
       ),
     };
   }
@@ -447,12 +372,13 @@ export async function uploadProfileAvatar(userId, file) {
     return {
       path: null,
       signedUrl: "",
-      error: new Error("Ukuran foto maksimal 5 MB."),
+      error: new Error(
+        pickMsg("Ukuran foto maksimal 5 MB.", "Maximum photo size is 5 MB.")
+      ),
     };
   }
 
   const extension = getImageExtension(file.type);
-
   const path = `${userId}/avatar-${Date.now()}.${extension}`;
 
   const { error: uploadError } = await supabase.storage
@@ -463,34 +389,21 @@ export async function uploadProfileAvatar(userId, file) {
     });
 
   if (uploadError) {
-    return {
-      path: null,
-      signedUrl: "",
-      error: uploadError,
-    };
+    return { path: null, signedUrl: "", error: uploadError };
   }
 
-  const { error: profileError } = await saveProfileFields(
-    userId,
-    { avatar_path: path }
-  );
+  const { error: profileError } = await saveProfileFields(userId, {
+    avatar_path: path,
+  });
 
   if (profileError) {
-    await supabase.storage
-      .from(PROFILE_AVATAR_BUCKET)
-      .remove([path]);
-
-    return {
-      path: null,
-      signedUrl: "",
-      error: profileError,
-    };
+    await supabase.storage.from(PROFILE_AVATAR_BUCKET).remove([path]);
+    return { path: null, signedUrl: "", error: profileError };
   }
 
-  const { data: signed, error: signedError } =
-    await supabase.storage
-      .from(PROFILE_AVATAR_BUCKET)
-      .createSignedUrl(path, 60 * 60);
+  const { data: signed, error: signedError } = await supabase.storage
+    .from(PROFILE_AVATAR_BUCKET)
+    .createSignedUrl(path, 60 * 60);
 
   return {
     path,
@@ -502,14 +415,15 @@ export async function uploadProfileAvatar(userId, file) {
 export async function removeProfileAvatar(userId, oldPath) {
   if (!supabase || !userId) {
     return {
-      error: new Error("Sesi pengguna tidak tersedia."),
+      error: new Error(
+        pickMsg("Sesi pengguna tidak tersedia.", "User session is unavailable.")
+      ),
     };
   }
 
-  const { error: profileError } = await saveProfileFields(
-    userId,
-    { avatar_path: null }
-  );
+  const { error: profileError } = await saveProfileFields(userId, {
+    avatar_path: null,
+  });
 
   if (profileError) return { error: profileError };
 
@@ -524,13 +438,12 @@ export async function removeProfileAvatar(userId, oldPath) {
   return { error: null };
 }
 
-export async function saveMedicationPreferences(
-  userId,
-  preferences
-) {
+export async function saveMedicationPreferences(userId, preferences) {
   if (!supabase || !userId) {
     return {
-      error: new Error("Sesi pengguna tidak tersedia."),
+      error: new Error(
+        pickMsg("Sesi pengguna tidak tersedia.", "User session is unavailable.")
+      ),
     };
   }
 

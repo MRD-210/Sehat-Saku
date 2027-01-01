@@ -31,7 +31,7 @@ export default function SettingsPanel({
     <div className="panel">
       <div
         role="tablist"
-        aria-label="Settings tabs"
+        aria-label={isEn ? "Settings tabs" : "Tab pengaturan"}
         style={{
           display: "flex",
           gap: "20px",
@@ -40,8 +40,8 @@ export default function SettingsPanel({
         }}
       >
         {[
-          { key: "account", label: "Account" },
-          { key: "accessibility", label: "Accessibility" },
+          { key: "account", label: isEn ? "Account" : "Akun" },
+          { key: "accessibility", label: isEn ? "Accessibility" : "Aksesibilitas" },
         ].map((tab) => {
           const active = settingsTab === tab.key;
           return (
@@ -178,7 +178,6 @@ export default function SettingsPanel({
             </div>
           </form>
 
-          {/* Blok Email */}
           <div
             style={{
               marginTop: "24px",
@@ -192,7 +191,9 @@ export default function SettingsPanel({
             }}
           >
             <div>
-              <div style={{ fontWeight: 700, fontSize: "15px" }}>Email</div>
+              <div style={{ fontWeight: 700, fontSize: "15px" }}>
+                {isEn ? "Email" : "Email"}
+              </div>
               <div className="muted" style={{ marginTop: "4px", marginBottom: "12px" }}>
                 {editEmail || userEmail || "-"}
               </div>
@@ -212,7 +213,6 @@ export default function SettingsPanel({
             </span>
           </div>
 
-          {/* Blok Kata Sandi */}
           <div
             style={{
               marginTop: "24px",
@@ -233,7 +233,6 @@ export default function SettingsPanel({
             </button>
           </div>
 
-          {/* Blok Hapus Akun */}
           <div
             style={{
               marginTop: "24px",

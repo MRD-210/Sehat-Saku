@@ -12,10 +12,20 @@ const ORDER_MAP = {
   conditions: { column: "created_at", ascending: false },
 };
 
+function pickMsg(idMsg, enMsg) {
+  if (typeof window !== "undefined" && localStorage.getItem("ss-lang") === "en") {
+    return enMsg;
+  }
+  return idMsg;
+}
+
 export async function listRecordsByType(type, userId) {
   const table = TABLE_MAP[type];
   if (!table || !supabase || !userId) {
-    return { data: [], error: new Error("Jenis catatan tidak valid.") };
+    return {
+      data: [],
+      error: new Error(pickMsg("Jenis catatan tidak valid.", "Invalid record type.")),
+    };
   }
 
   const order = ORDER_MAP[type];
@@ -31,7 +41,10 @@ export async function listRecordsByType(type, userId) {
 export async function createRecordByType(type, userId, payload) {
   const table = TABLE_MAP[type];
   if (!table || !supabase || !userId) {
-    return { data: null, error: new Error("Jenis catatan tidak valid.") };
+    return {
+      data: null,
+      error: new Error(pickMsg("Jenis catatan tidak valid.", "Invalid record type.")),
+    };
   }
 
   const { data, error } = await supabase
@@ -49,7 +62,11 @@ export async function createRecordByType(type, userId, payload) {
 export async function deleteRecordByType(type, userId, id) {
   const table = TABLE_MAP[type];
   if (!table || !supabase || !userId || !id) {
-    return { error: new Error("Parameter penghapusan tidak lengkap.") };
+    return {
+      error: new Error(
+        pickMsg("Parameter penghapusan tidak lengkap.", "Deletion parameters are incomplete.")
+      ),
+    };
   }
 
   const { error } = await supabase

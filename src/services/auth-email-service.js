@@ -1,14 +1,29 @@
 import { supabase } from "../lib/supabase";
 import { loadAndMigrateUserProfile } from "./profile-service";
 
+function pickMsg(idMsg, enMsg) {
+  if (typeof window !== "undefined" && localStorage.getItem("ss-lang") === "en") {
+    return enMsg;
+  }
+  return idMsg;
+}
+
 export async function requestOneClickEmailChange(newEmail) {
   if (!supabase) {
-    return { error: new Error("Supabase belum terkonfigurasi.") };
+    return {
+      error: new Error(
+        pickMsg("Supabase belum terkonfigurasi.", "Supabase is not configured.")
+      ),
+    };
   }
 
   const normalizedEmail = String(newEmail || "").trim().toLowerCase();
   if (!normalizedEmail) {
-    return { error: new Error("Email baru wajib diisi.") };
+    return {
+      error: new Error(
+        pickMsg("Email baru wajib diisi.", "New email is required.")
+      ),
+    };
   }
 
   const origin =

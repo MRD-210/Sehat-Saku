@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -7,16 +6,20 @@ export default function ConfirmModal({
   open,
   title,
   message,
-  confirmLabel = "Hapus",
-  cancelLabel = "Batal",
+  confirmLabel,
+  cancelLabel,
   danger = true,
   busy = false,
   onConfirm,
   onCancel,
   requirePassword = false,
   errorText = "",
+  isEn: isEnProp,
 }) {
   const [password, setPassword] = useState("");
+  const [isEnState, setIsEnState] = useState(
+    typeof window !== "undefined" ? localStorage.getItem("ss-lang") === "en" : false
+  );
 
   useEffect(() => {
     if (open) {
@@ -24,16 +27,32 @@ export default function ConfirmModal({
     }
   }, [open]);
 
+  useEffect(() => {
+    if (typeof isEnProp === "boolean") return;
+    const syncLang = (e) => {
+      const next = e?.detail || localStorage.getItem("ss-lang") || "id";
+      setIsEnState(next === "en");
+    };
+    window.addEventListener("ss-lang-change", syncLang);
+    window.addEventListener("storage", syncLang);
+    return () => {
+      window.removeEventListener("ss-lang-change", syncLang);
+      window.removeEventListener("storage", syncLang);
+    };
+  }, [isEnProp]);
+
   if (!open) return null;
+
+  const isEn = typeof isEnProp === "boolean" ? isEnProp : isEnState;
+  const resolvedConfirmLabel = confirmLabel || (isEn ? "Delete" : "Hapus");
+  const resolvedCancelLabel = cancelLabel || (isEn ? "Cancel" : "Batal");
 
   function handleConfirm() {
     if (busy) return;
 
     if (requirePassword) {
       const cleanPassword = password;
-
       if (!cleanPassword.trim()) return;
-
       onConfirm(cleanPassword);
       return;
     }
@@ -67,7 +86,7 @@ export default function ConfirmModal({
         {requirePassword && (
           <div className="field" style={{ marginTop: "16px" }}>
             <label htmlFor="delete-account-password">
-              Password akun
+              {isEn ? "Account password" : "Password akun"}
             </label>
 
             <input
@@ -75,7 +94,7 @@ export default function ConfirmModal({
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="Masukkan password akun"
+              placeholder={isEn ? "Enter account password" : "Masukkan password akun"}
               autoComplete="current-password"
               disabled={busy}
               autoFocus
@@ -113,19 +132,16 @@ export default function ConfirmModal({
             onClick={handleCancel}
             className="btn btn-secondary"
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </button>
 
           <button
             type="button"
-            disabled={
-              busy ||
-              (requirePassword && !password.trim())
-            }
+            disabled={busy || (requirePassword && !password.trim())}
             onClick={handleConfirm}
             className={danger ? "btn btn-danger" : "btn btn-primary"}
           >
-            {busy ? "Memproses..." : confirmLabel}
+            {busy ? (isEn ? "Processing..." : "Memproses...") : resolvedConfirmLabel}
           </button>
         </div>
       </div>

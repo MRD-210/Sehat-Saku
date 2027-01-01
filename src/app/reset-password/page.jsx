@@ -15,6 +15,22 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [lang, setLang] = useState("id");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("ss-lang") || "id";
+    setLang(saved);
+    document.documentElement.lang = saved;
+    const onLang = (e) => {
+      const next = e?.detail || localStorage.getItem("ss-lang") || "id";
+      setLang(next);
+      document.documentElement.lang = next;
+    };
+    window.addEventListener("ss-lang-change", onLang);
+    return () => window.removeEventListener("ss-lang-change", onLang);
+  }, []);
+
+  const isEn = lang === "en";
 
   useEffect(() => {
     let active = true;
@@ -31,7 +47,9 @@ export default function ResetPasswordPage() {
             if (exchangeError && active) {
               setError(
                 exchangeError.message ||
-                  "Tautan reset tidak valid atau sudah kedaluwarsa."
+                  (isEn
+                    ? "Reset link is invalid or has expired."
+                    : "Tautan reset tidak valid atau sudah kedaluwarsa.")
               );
             }
           }
@@ -51,7 +69,10 @@ export default function ResetPasswordPage() {
         if (active) {
           setHasRecoverySession(false);
           setError(
-            err?.message || "Gagal memverifikasi sesi pemulihan kata sandi."
+            err?.message ||
+              (isEn
+                ? "Failed to verify the password recovery session."
+                : "Gagal memverifikasi sesi pemulihan kata sandi.")
           );
         }
       } finally {
@@ -75,7 +96,7 @@ export default function ResetPasswordPage() {
       active = false;
       authListener?.subscription?.unsubscribe();
     };
-  }, []);
+  }, [isEn]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -83,12 +104,20 @@ export default function ResetPasswordPage() {
     setMessage("");
 
     if (password.length < 8) {
-      setError("Kata sandi baru minimal 8 karakter.");
+      setError(
+        isEn
+          ? "New password must be at least 8 characters."
+          : "Kata sandi baru minimal 8 karakter."
+      );
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Konfirmasi kata sandi baru tidak sama.");
+      setError(
+        isEn
+          ? "New password confirmation does not match."
+          : "Konfirmasi kata sandi baru tidak sama."
+      );
       return;
     }
 
@@ -98,7 +127,9 @@ export default function ResetPasswordPage() {
         await supabase.auth.getUser();
       if (userError || !userData?.user) {
         setError(
-          "Sesi reset tidak ditemukan atau sudah kedaluwarsa. Silakan minta tautan baru."
+          isEn
+            ? "Reset session was not found or has expired. Please request a new link."
+            : "Sesi reset tidak ditemukan atau sudah kedaluwarsa. Silakan minta tautan baru."
         );
         setHasRecoverySession(false);
         return;
@@ -109,14 +140,19 @@ export default function ResetPasswordPage() {
       });
 
       if (updateError) {
-        setError(updateError.message || "Gagal memperbarui kata sandi.");
+        setError(
+          updateError.message ||
+            (isEn ? "Failed to update password." : "Gagal memperbarui kata sandi.")
+        );
         return;
       }
 
       setPassword("");
       setConfirmPassword("");
       setMessage(
-        "Kata sandi berhasil diperbarui. Mengalihkan ke halaman masuk..."
+        isEn
+          ? "Password updated successfully. Redirecting to sign in..."
+          : "Kata sandi berhasil diperbarui. Mengalihkan ke halaman masuk..."
       );
 
       await supabase.auth.signOut({ scope: "local" }).catch(() => {});
@@ -126,7 +162,10 @@ export default function ResetPasswordPage() {
         router.refresh();
       }, 1200);
     } catch (err) {
-      setError(err?.message || "Gagal memperbarui kata sandi.");
+      setError(
+        err?.message ||
+          (isEn ? "Failed to update password." : "Gagal memperbarui kata sandi.")
+      );
     } finally {
       setLoading(false);
     }
@@ -136,37 +175,44 @@ export default function ResetPasswordPage() {
     <div className="panel auth-card">
       <div className="auth-head-row">
         <span className="eyebrow" style={{ marginBottom: 0 }}>
-          Keamanan Akun
+          {isEn ? "Account Security" : "Keamanan Akun"}
         </span>
         <span className="badge">Sehat Saku</span>
       </div>
 
       <h1 className="title-lg" style={{ marginTop: 12, marginBottom: 6 }}>
-        Atur Ulang Kata Sandi
+        {isEn ? "Reset Password" : "Atur Ulang Kata Sandi"}
       </h1>
       <p className="muted" style={{ marginBottom: 20 }}>
-        Masukkan kata sandi baru untuk akun Sehat Saku Anda.
+        {isEn
+          ? "Enter a new password for your Sehat Saku account."
+          : "Masukkan kata sandi baru untuk akun Sehat Saku Anda."}
       </p>
 
       {error && <div className="alert alert-error">{error}</div>}
       {message && <div className="alert alert-info">{message}</div>}
 
       {checkingSession ? (
-        <p className="muted">Memverifikasi tautan reset...</p>
+        <p className="muted">
+          {isEn ? "Verifying reset link..." : "Memverifikasi tautan reset..."}
+        </p>
       ) : !hasRecoverySession && !message ? (
         <div>
           <p className="muted" style={{ marginBottom: 14 }}>
-            Tautan reset tidak valid atau sudah kedaluwarsa. Silakan minta
-            tautan pemulihan yang baru.
+            {isEn
+              ? "Reset link is invalid or has expired. Please request a new recovery link."
+              : "Tautan reset tidak valid atau sudah kedaluwarsa. Silakan minta tautan pemulihan yang baru."}
           </p>
           <Link href="/forgot-password" className="btn btn-primary">
-            Minta Tautan Reset Baru
+            {isEn ? "Request New Reset Link" : "Minta Tautan Reset Baru"}
           </Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="resetPassword">Kata sandi baru</label>
+            <label htmlFor="resetPassword">
+              {isEn ? "New password" : "Kata sandi baru"}
+            </label>
             <PasswordInput
               id="resetPassword"
               name="password"
@@ -174,14 +220,14 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimal 8 karakter"
+              placeholder={isEn ? "At least 8 characters" : "Minimal 8 karakter"}
               disabled={loading}
             />
           </div>
 
           <div className="field">
             <label htmlFor="resetConfirmPassword">
-              Konfirmasi kata sandi baru
+              {isEn ? "Confirm new password" : "Konfirmasi kata sandi baru"}
             </label>
             <PasswordInput
               id="resetConfirmPassword"
@@ -190,7 +236,7 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Ulangi kata sandi baru"
+              placeholder={isEn ? "Repeat new password" : "Ulangi kata sandi baru"}
               disabled={loading}
             />
           </div>
@@ -201,7 +247,13 @@ export default function ResetPasswordPage() {
             style={{ width: "100%" }}
             disabled={loading}
           >
-            {loading ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
+            {loading
+              ? isEn
+                ? "Saving..."
+                : "Menyimpan..."
+              : isEn
+              ? "Save New Password"
+              : "Simpan Kata Sandi Baru"}
           </button>
         </form>
       )}

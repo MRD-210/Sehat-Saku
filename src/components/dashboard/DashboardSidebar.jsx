@@ -68,7 +68,6 @@ export default function DashboardSidebar({
 }) {
   return (
     <>
-      {/* Area luar popup profil TANPA blur */}
       {profileMenuOpen && (
         <div
           aria-hidden="true"
@@ -169,7 +168,6 @@ export default function DashboardSidebar({
           </nav>
         </div>
 
-        {/* Blok profil di bawah */}
         <div style={{ width: "100%", marginTop: "12px" }}>
           <button
             type="button"
@@ -270,7 +268,6 @@ export default function DashboardSidebar({
           </button>
         </div>
 
-        {/* Popup menu profil saat diklik (tanpa blur) */}
         {profileMenuOpen && (
           <div
             role="menu"
@@ -312,7 +309,7 @@ export default function DashboardSidebar({
               }}
             >
               <OutlineUserIcon size={15} />
-              <span>View Profile</span>
+              <span>{isEn ? "View Profile" : "Lihat Profil"}</span>
             </button>
 
             <button
@@ -337,7 +334,7 @@ export default function DashboardSidebar({
               }}
             >
               <SettingsGearIcon size={15} />
-              <span>Settings</span>
+              <span>{isEn ? "Settings" : "Pengaturan"}</span>
             </button>
 
             <button
@@ -363,7 +360,7 @@ export default function DashboardSidebar({
             >
               <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
                 <span aria-hidden="true">↪</span>
-                <span>Logout</span>
+                <span>{isEn ? "Log out" : "Keluar"}</span>
               </span>
               <span className="visit-meta" style={{ fontSize: "11px" }}>
                 v1.0

@@ -1,4 +1,3 @@
-
 import { supabase } from "../lib/supabase";
 
 export const BUCKET_NAME = "medical-documents";
@@ -11,6 +10,13 @@ export const ALLOWED_MIME_TYPES = [
   "image/png",
 ];
 
+function pickMsg(idMsg, enMsg) {
+  if (typeof window !== "undefined" && localStorage.getItem("ss-lang") === "en") {
+    return enMsg;
+  }
+  return idMsg;
+}
+
 function sanitizeFilename(name) {
   return String(name || "document")
     .replace(/[^a-zA-Z0-9._-]/g, "_")
@@ -20,18 +26,18 @@ function sanitizeFilename(name) {
 
 export function validateDocumentFile(file) {
   if (!file) {
-    return "Pilih berkas terlebih dahulu.";
+    return pickMsg("Pilih berkas terlebih dahulu.", "Please select a file first.");
   }
 
   if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-    return "Format berkas harus PDF, JPG/JPEG, atau PNG.";
+    return pickMsg(
+      "Format berkas harus PDF, JPG/JPEG, atau PNG.",
+      "File format must be PDF, JPG/JPEG, or PNG."
+    );
   }
 
-  if (
-    file.size <= 0 ||
-    file.size > MAX_FILE_SIZE_BYTES
-  ) {
-    return "Ukuran berkas maksimal 10 MB.";
+  if (file.size <= 0 || file.size > MAX_FILE_SIZE_BYTES) {
+    return pickMsg("Ukuran berkas maksimal 10 MB.", "Maximum file size is 10 MB.");
   }
 
   return null;
@@ -41,7 +47,7 @@ export async function listDocuments(userId) {
   if (!supabase || !userId) {
     return {
       data: [],
-      error: new Error("Sesi tidak valid."),
+      error: new Error(pickMsg("Sesi tidak valid.", "Invalid session.")),
     };
   }
 
@@ -51,10 +57,7 @@ export async function listDocuments(userId) {
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
-  return {
-    data: data || [],
-    error,
-  };
+  return { data: data || [], error };
 }
 
 export async function uploadPrivateDocument({
@@ -66,7 +69,7 @@ export async function uploadPrivateDocument({
   if (!supabase || !userId) {
     return {
       data: null,
-      error: new Error("Pengguna belum masuk."),
+      error: new Error(pickMsg("Pengguna belum masuk.", "User is not signed in.")),
     };
   }
 
@@ -75,26 +78,20 @@ export async function uploadPrivateDocument({
   if (!cleanTitle) {
     return {
       data: null,
-      error: new Error("Judul dokumen wajib diisi."),
+      error: new Error(
+        pickMsg("Judul dokumen wajib diisi.", "Document title is required.")
+      ),
     };
   }
 
   const validationError = validateDocumentFile(file);
-
   if (validationError) {
-    return {
-      data: null,
-      error: new Error(validationError),
-    };
+    return { data: null, error: new Error(validationError) };
   }
 
   const safeName = sanitizeFilename(file.name);
-
-  const uniquePrefix =
-    `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-  const storagePath =
-    `${userId}/${uniquePrefix}-${safeName}`;
+  const uniquePrefix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const storagePath = `${userId}/${uniquePrefix}-${safeName}`;
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET_NAME)
@@ -104,10 +101,7 @@ export async function uploadPrivateDocument({
     });
 
   if (uploadError) {
-    return {
-      data: null,
-      error: uploadError,
-    };
+    return { data: null, error: uploadError };
   }
 
   const { data: inserted, error: dbError } = await supabase
@@ -125,20 +119,11 @@ export async function uploadPrivateDocument({
     .single();
 
   if (dbError) {
-    await supabase.storage
-      .from(BUCKET_NAME)
-      .remove([storagePath]);
-
-    return {
-      data: null,
-      error: dbError,
-    };
+    await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
+    return { data: null, error: dbError };
   }
 
-  return {
-    data: inserted,
-    error: null,
-  };
+  return { data: inserted, error: null };
 }
 
 export async function createDocumentSignedUrl(
@@ -148,21 +133,15 @@ export async function createDocumentSignedUrl(
   if (!supabase || !storagePath) {
     return {
       signedUrl: null,
-      error: new Error("Path dokumen tidak valid."),
+      error: new Error(pickMsg("Path dokumen tidak valid.", "Invalid document path.")),
     };
   }
 
   const { data, error } = await supabase.storage
     .from(BUCKET_NAME)
-    .createSignedUrl(
-      storagePath,
-      expiresInSeconds
-    );
+    .createSignedUrl(storagePath, expiresInSeconds);
 
-  return {
-    signedUrl: data?.signedUrl || null,
-    error,
-  };
+  return { signedUrl: data?.signedUrl || null, error };
 }
 
 export async function deletePrivateDocument({
@@ -172,7 +151,9 @@ export async function deletePrivateDocument({
 }) {
   if (!supabase || !userId || !docId || !storagePath) {
     return {
-      error: new Error("Data dokumen tidak lengkap."),
+      error: new Error(
+        pickMsg("Data dokumen tidak lengkap.", "Document data is incomplete.")
+      ),
     };
   }
 
@@ -181,9 +162,7 @@ export async function deletePrivateDocument({
     .remove([storagePath]);
 
   if (storageError) {
-    return {
-      error: storageError,
-    };
+    return { error: storageError };
   }
 
   const { error: dbError } = await supabase
@@ -192,7 +171,5 @@ export async function deletePrivateDocument({
     .eq("id", docId)
     .eq("user_id", userId);
 
-  return {
-    error: dbError,
-  };
+  return { error: dbError };
 }

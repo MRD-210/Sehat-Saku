@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
@@ -15,6 +15,22 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorInfo, setErrorInfo] = useState(null);
+  const [lang, setLang] = useState("id");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("ss-lang") || "id";
+    setLang(saved);
+    document.documentElement.lang = saved;
+    const onLang = (e) => {
+      const next = e?.detail || localStorage.getItem("ss-lang") || "id";
+      setLang(next);
+      document.documentElement.lang = next;
+    };
+    window.addEventListener("ss-lang-change", onLang);
+    return () => window.removeEventListener("ss-lang-change", onLang);
+  }, []);
+
+  const isEn = lang === "en";
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -22,8 +38,10 @@ export default function RegisterPage() {
 
     if (!isSupabaseConfigured || !supabase) {
       setErrorInfo({
-        message: "Konfigurasi sistem belum siap.",
-        solution: "Hubungi CS untuk bantuan konfigurasi.",
+        message: isEn ? "System configuration is not ready." : "Konfigurasi sistem belum siap.",
+        solution: isEn
+          ? "Contact support for configuration assistance."
+          : "Hubungi CS untuk bantuan konfigurasi.",
         isSystemError: true,
       });
       return;
@@ -31,8 +49,10 @@ export default function RegisterPage() {
 
     if (password.length < 8) {
       setErrorInfo({
-        message: "Kata sandi minimal 8 karakter.",
-        solution: "Gunakan kombinasi huruf dan angka minimal 8 karakter.",
+        message: isEn ? "Password must be at least 8 characters." : "Kata sandi minimal 8 karakter.",
+        solution: isEn
+          ? "Use a combination of letters and numbers, at least 8 characters."
+          : "Gunakan kombinasi huruf dan angka minimal 8 karakter.",
         isSystemError: false,
       });
       return;
@@ -40,8 +60,10 @@ export default function RegisterPage() {
 
     if (password !== confirmPassword) {
       setErrorInfo({
-        message: "Kata sandi tidak sama.",
-        solution: "Pastikan kolom Ulangi kata sandi sama persis dengan Kata sandi.",
+        message: isEn ? "Passwords do not match." : "Kata sandi tidak sama.",
+        solution: isEn
+          ? "Make sure Confirm password matches Password exactly."
+          : "Pastikan kolom Ulangi kata sandi sama persis dengan Kata sandi.",
         isSystemError: false,
       });
       return;
@@ -71,8 +93,12 @@ export default function RegisterPage() {
 
     if (alreadyRegistered) {
       setErrorInfo({
-        message: "Email ini sudah terdaftar di Sehat Saku.",
-        solution: "Gunakan halaman Masuk dengan email tersebut atau gunakan alamat email lain.",
+        message: isEn
+          ? "This email is already registered on Sehat Saku."
+          : "Email ini sudah terdaftar di Sehat Saku.",
+        solution: isEn
+          ? "Use the Sign In page with this email or register with another address."
+          : "Gunakan halaman Masuk dengan email tersebut atau gunakan alamat email lain.",
         isSystemError: false,
       });
       return;
@@ -80,8 +106,10 @@ export default function RegisterPage() {
 
     if (error) {
       setErrorInfo({
-        message: "Pendaftaran belum berhasil.",
-        solution: "Periksa format email atau coba lagi beberapa saat.",
+        message: isEn ? "Registration was not successful." : "Pendaftaran belum berhasil.",
+        solution: isEn
+          ? "Check your email format or try again in a moment."
+          : "Periksa format email atau coba lagi beberapa saat.",
         isSystemError: false,
       });
       return;
@@ -98,16 +126,20 @@ export default function RegisterPage() {
   return (
     <div className="auth-wrap">
       <div className="panel">
-        <h1 className="title-lg">Buat Akun Sehat Saku</h1>
+        <h1 className="title-lg">{isEn ? "Create a Sehat Saku Account" : "Buat Akun Sehat Saku"}</h1>
         <p className="muted" style={{ marginBottom: "18px" }}>
-          Simpan riwayat kesehatan Anda dalam satu akun.
+          {isEn
+            ? "Keep your health records in one account."
+            : "Simpan riwayat kesehatan Anda dalam satu akun."}
         </p>
 
-        <SmartAlert error={errorInfo} />
+        <SmartAlert error={errorInfo} isEn={isEn} />
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="regName">Nama lengkap (wajib)</label>
+            <label htmlFor="regName">
+              {isEn ? "Full name (required)" : "Nama lengkap (wajib)"}
+            </label>
             <input
               id="regName"
               type="text"
@@ -115,12 +147,12 @@ export default function RegisterPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="control"
-              placeholder="Nama lengkap Anda"
+              placeholder={isEn ? "Your full name" : "Nama lengkap Anda"}
             />
           </div>
 
           <div className="field">
-            <label htmlFor="regEmail">Email (wajib)</label>
+            <label htmlFor="regEmail">{isEn ? "Email (required)" : "Email (wajib)"}</label>
             <input
               id="regEmail"
               type="email"
@@ -129,12 +161,14 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="control"
-              placeholder="nama@email.com"
+              placeholder={isEn ? "name@email.com" : "nama@email.com"}
             />
           </div>
 
           <div className="field">
-            <label htmlFor="regPassword">Kata sandi (wajib)</label>
+            <label htmlFor="regPassword">
+              {isEn ? "Password (required)" : "Kata sandi (wajib)"}
+            </label>
             <PasswordInput
               id="regPassword"
               required
@@ -143,12 +177,14 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="control"
-              placeholder="Minimal 8 karakter"
+              placeholder={isEn ? "At least 8 characters" : "Minimal 8 karakter"}
             />
           </div>
 
           <div className="field">
-            <label htmlFor="regConfirmPassword">Ulangi kata sandi (wajib)</label>
+            <label htmlFor="regConfirmPassword">
+              {isEn ? "Confirm password (required)" : "Ulangi kata sandi (wajib)"}
+            </label>
             <PasswordInput
               id="regConfirmPassword"
               required
@@ -157,7 +193,7 @@ export default function RegisterPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="control"
-              placeholder="Ketik ulang kata sandi"
+              placeholder={isEn ? "Re-enter password" : "Ketik ulang kata sandi"}
             />
           </div>
 
@@ -167,14 +203,20 @@ export default function RegisterPage() {
             className="btn btn-primary"
             style={{ width: "100%", marginTop: "6px" }}
           >
-            {submitting ? "Membuat akun..." : "Buat Akun"}
+            {submitting
+              ? isEn
+                ? "Creating account..."
+                : "Membuat akun..."
+              : isEn
+              ? "Create Account"
+              : "Buat Akun"}
           </button>
         </form>
 
         <p className="muted" style={{ marginTop: "16px", textAlign: "center" }}>
-          Sudah punya akun?{" "}
+          {isEn ? "Already have an account?" : "Sudah punya akun?"}{" "}
           <Link href="/login" style={{ color: "var(--accent)", fontWeight: 600 }}>
-            Masuk
+            {isEn ? "Sign In" : "Masuk"}
           </Link>
         </p>
       </div>

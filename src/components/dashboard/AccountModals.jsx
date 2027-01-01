@@ -188,7 +188,6 @@ export default function AccountModals({
 
   return (
     <>
-      {/* Popup Ubah Email */}
       {emailModalOpen && (
         <div
           role="dialog"
@@ -247,7 +246,7 @@ export default function AccountModals({
 
             <form onSubmit={onSubmitEmailModal}>
               <div className="field">
-                <label htmlFor="modalNewEmail">Email</label>
+                <label htmlFor="modalNewEmail">{isEn ? "Email" : "Email"}</label>
                 <input
                   id="modalNewEmail"
                   type="email"
@@ -271,7 +270,6 @@ export default function AccountModals({
         </div>
       )}
 
-      {/* Popup Ubah Kata Sandi */}
       {passwordModalOpen && (
         <div
           role="dialog"
@@ -369,7 +367,6 @@ export default function AccountModals({
         </div>
       )}
 
-      {/* Popup Confirm Password saat mengganti email / kata sandi */}
       {passwordPopupOpen && (
         <div
           role="dialog"
@@ -471,7 +468,6 @@ export default function AccountModals({
         </div>
       )}
 
-      {/* Popup menanyakan panggilan setelah daftar akun */}
       {nicknamePopupOpen && (
         <div
           role="dialog"
@@ -525,7 +521,6 @@ export default function AccountModals({
         </div>
       )}
 
-      {/* Modal View Profile */}
       {viewProfileOpen && (
         <div
           role="dialog"
@@ -675,7 +670,6 @@ export default function AccountModals({
               </div>
             </div>
 
-            {/* Ringkasan Darurat: Tanggal Lahir */}
             <div
               style={{
                 padding: "12px",
