@@ -1144,3 +1144,17 @@
   color: var(--ink);
   background: var(--surface-subtle);
 }
+/* === Topbar khusus Dashboard === */
+.topbar-inner-dashboard {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 24px;
+  padding-right: 24px;
+  justify-content: flex-start;
+}
+
+.topbar-inner-dashboard .brand {
+  margin-left: 0;
+  margin-right: auto;
+}

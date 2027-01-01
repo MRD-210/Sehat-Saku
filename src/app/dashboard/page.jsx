@@ -379,7 +379,11 @@ export default function DashboardPage() {
     }
     if (permission === "granted") {
       setNowClock(new Date());
-      showToast(isEn ? "Medication reminders are enabled while this app is open." : "Pengingat obat aktif selama aplikasi terbuka.");
+      showToast(
+        isEn
+          ? "Medication reminders are enabled while this app is open."
+          : "Pengingat obat aktif selama aplikasi terbuka."
+      );
     } else {
       showToast(
         isEn
@@ -483,16 +487,25 @@ export default function DashboardPage() {
     if (shouldPersist && user?.id) {
       const { error } = await saveProfileFields(user.id, { theme: nextTheme });
       if (error) {
-        showToast(isEn ? "Theme could not be synced to your account." : "Tema belum tersinkronisasi ke akun.", "error");
+        showToast(
+          isEn ? "Theme could not be synced to your account." : "Tema belum tersinkronisasi ke akun.",
+          "error"
+        );
         return;
       }
     }
     showToast(
       nextTheme === "dark"
-        ? isEn ? "Dark theme enabled." : "Tema gelap aktif."
+        ? isEn
+          ? "Dark theme enabled."
+          : "Tema gelap aktif."
         : nextTheme === "system"
-        ? isEn ? "System theme enabled." : "Tema sistem aktif."
-        : isEn ? "Light theme enabled." : "Tema terang aktif."
+        ? isEn
+          ? "System theme enabled."
+          : "Tema sistem aktif."
+        : isEn
+        ? "Light theme enabled."
+        : "Tema terang aktif."
     );
   }
 
@@ -504,7 +517,12 @@ export default function DashboardPage() {
     if (user?.id) {
       const { error } = await saveProfileFields(user.id, { language: next });
       if (error) {
-        showToast(next === "en" ? "Language could not be synced to your account." : "Bahasa belum tersinkronisasi ke akun.", "error");
+        showToast(
+          next === "en"
+            ? "Language could not be synced to your account."
+            : "Bahasa belum tersinkronisasi ke akun.",
+          "error"
+        );
         return;
       }
     }
@@ -531,7 +549,9 @@ export default function DashboardPage() {
     if (profileError) {
       setErrorInfo({
         message: isEn ? "Emergency information could not be loaded." : "Informasi darurat gagal dimuat.",
-        solution: isEn ? "Check your connection and profile database migration." : "Periksa koneksi dan migration tabel profil.",
+        solution: isEn
+          ? "Check your connection and profile database migration."
+          : "Periksa koneksi dan migration tabel profil.",
         isSystemError: true,
       });
     } else {
@@ -548,9 +568,14 @@ export default function DashboardPage() {
     ]);
     if (aRes.error || mRes.error || cRes.error) {
       setErrorInfo({
-        message: isEn ? "Some health summary data could not be loaded." : "Sebagian ringkasan kesehatan gagal dimuat.",
-        solution: [aRes.error, mRes.error, cRes.error].find(Boolean)?.message ||
-          (isEn ? "Check table access and RLS policies." : "Periksa akses tabel dan kebijakan RLS di Supabase."),
+        message: isEn
+          ? "Some health summary data could not be loaded."
+          : "Sebagian ringkasan kesehatan gagal dimuat.",
+        solution:
+          [aRes.error, mRes.error, cRes.error].find(Boolean)?.message ||
+          (isEn
+            ? "Check table access and RLS policies."
+            : "Periksa akses tabel dan kebijakan RLS di Supabase."),
         isSystemError: true,
       });
     }
@@ -577,8 +602,12 @@ export default function DashboardPage() {
 
     if (error) {
       setErrorInfo({
-        message: isEn ? "Vital signs could not be loaded from the server." : "Tanda vital gagal dimuat dari server.",
-        solution: isEn ? "Check that the vital_signs table and its RLS policies are installed." : "Pastikan tabel vital_signs dan kebijakan RLS sudah terpasang.",
+        message: isEn
+          ? "Vital signs could not be loaded from the server."
+          : "Tanda vital gagal dimuat dari server.",
+        solution: isEn
+          ? "Check that the vital_signs table and its RLS policies are installed."
+          : "Pastikan tabel vital_signs dan kebijakan RLS sudah terpasang.",
         isSystemError: true,
       });
       setVitals(localList);
@@ -607,8 +636,12 @@ export default function DashboardPage() {
 
       if (migrationError) {
         setErrorInfo({
-          message: isEn ? "Older vital records could not be transferred to your account." : "Tanda vital lama belum berhasil dipindahkan ke akun.",
-          solution: isEn ? migrationError.message : "Periksa kolom dan kebijakan tabel vital_signs di Supabase.",
+          message: isEn
+            ? "Older vital records could not be transferred to your account."
+            : "Tanda vital lama belum berhasil dipindahkan ke akun.",
+          solution: isEn
+            ? migrationError.message
+            : "Periksa kolom dan kebijakan tabel vital_signs di Supabase.",
           isSystemError: true,
         });
         setVitals(localList);
@@ -630,8 +663,14 @@ export default function DashboardPage() {
     const profileResult = await loadAndMigrateUserProfile(currentUser.id, currentUser);
     if (profileResult.error) {
       setErrorInfo({
-        message: isEn ? "Account profile could not be synchronized." : "Profil akun belum berhasil disinkronkan.",
-        solution: profileResult.error.message || (isEn ? "Check your profile migration and Supabase permissions." : "Periksa migration profil dan izin Supabase."),
+        message: isEn
+          ? "Account profile could not be synchronized."
+          : "Profil akun belum berhasil disinkronkan.",
+        solution:
+          profileResult.error.message ||
+          (isEn
+            ? "Check your profile migration and Supabase permissions."
+            : "Periksa migration profil dan izin Supabase."),
         isSystemError: true,
       });
     }
@@ -639,7 +678,9 @@ export default function DashboardPage() {
     const profile = profileResult.profile || {};
     const savedNick = (profile.nickname || "").trim();
     const savedPhone = profile.phone || "";
-    setProfileName(profile.full_name || currentUser.user_metadata?.full_name || currentUser.email || "");
+    setProfileName(
+      profile.full_name || currentUser.user_metadata?.full_name || currentUser.email || ""
+    );
     setNickname(savedNick);
     setNicknameInput(savedNick);
     setPhoneNumber(savedPhone);
@@ -717,7 +758,9 @@ export default function DashboardPage() {
     if (visitsRes.error) {
       setErrorInfo({
         message: isEn ? "Failed to load health records." : "Gagal memuat catatan kesehatan.",
-        solution: visitsRes.error.message || (isEn ? "Reload the page and try again." : "Muat ulang halaman lalu coba lagi."),
+        solution:
+          visitsRes.error.message ||
+          (isEn ? "Reload the page and try again." : "Muat ulang halaman lalu coba lagi."),
         isSystemError: true,
       });
       setAllVisits([]);
@@ -739,19 +782,20 @@ export default function DashboardPage() {
       }
       const followUpRecord = Object.fromEntries(followUpEntries);
       setFollowUpMap(followUpRecord);
-      setAllVisits(visitRows.map((visit) => ({
-        ...visit,
-        follow_up_date: visit.follow_up_date || followUpRecord[visit.id] || null,
-      })));
+      setAllVisits(
+        visitRows.map((visit) => ({
+          ...visit,
+          follow_up_date: visit.follow_up_date || followUpRecord[visit.id] || null,
+        }))
+      );
       localStorage.removeItem(`ss-followup-${currentUser.id}`);
     }
 
     const resolvedName =
       profile.full_name || currentUser.user_metadata?.full_name || currentUser.email || "";
-    const resolvedEmail = currentUser.email || "";
+    const resolvedEmail = currentUser.email || profile.email || "";
     const pendingEmailStorageKey = `ss-pending-email-${currentUser.id}`;
-    const storedPendingEmail =
-      localStorage.getItem(pendingEmailStorageKey) || "";
+    const storedPendingEmail = localStorage.getItem(pendingEmailStorageKey) || "";
     const emailChangeCompleted =
       storedPendingEmail &&
       storedPendingEmail.trim().toLowerCase() === resolvedEmail.trim().toLowerCase();
@@ -760,7 +804,7 @@ export default function DashboardPage() {
       localStorage.removeItem(pendingEmailStorageKey);
       setPendingVerificationEmail("");
     } else {
-      setPendingVerificationEmail(storedPendingEmail);
+      setPendingVerificationEmail(currentUser.new_email || storedPendingEmail);
     }
 
     setProfileName(resolvedName);
@@ -785,8 +829,12 @@ export default function DashboardPage() {
 
     if (visitsCountRes.error || docsCountRes.error || medsCountRes.error || allergiesCountRes.error) {
       setErrorInfo({
-        message: isEn ? "Some dashboard totals could not be loaded." : "Sebagian jumlah ringkasan dashboard gagal dimuat.",
-        solution: isEn ? "Check table access and RLS policies." : "Periksa akses tabel dan kebijakan RLS di Supabase.",
+        message: isEn
+          ? "Some dashboard totals could not be loaded."
+          : "Sebagian jumlah ringkasan dashboard gagal dimuat.",
+        solution: isEn
+          ? "Check table access and RLS policies."
+          : "Periksa akses tabel dan kebijakan RLS di Supabase.",
         isSystemError: true,
       });
     }
@@ -854,38 +902,50 @@ export default function DashboardPage() {
   useEffect(() => {
     let active = true;
 
-    const { data: authListener } = supabase?.auth.onAuthStateChange(
-      (event, session) => {
-        if (!active || !session?.user) return;
-        if (event !== "USER_UPDATED" && event !== "SIGNED_IN") return;
+    async function syncLatestAuthEmail() {
+      if (!supabase) return;
+      const { data: userData } = await supabase.auth.getUser();
+      if (!active || !userData?.user) return;
 
-        const authUser = session.user;
-        setUser(authUser);
+      const freshUser = userData.user;
+      setUser(freshUser);
 
-        const pendingKey = `ss-pending-email-${authUser.id}`;
-        const pendingEmail = localStorage.getItem(pendingKey) || "";
-        const confirmedEmail = (authUser.email || "").trim().toLowerCase();
+      const syncedProfile = await loadAndMigrateUserProfile(freshUser.id, freshUser);
+      if (!active) return;
 
-        if (
-          pendingEmail &&
-          pendingEmail.trim().toLowerCase() === confirmedEmail
-        ) {
-          localStorage.removeItem(pendingKey);
-          setPendingVerificationEmail("");
-          setEditEmail(authUser.email || "");
-          setEmailInputValue(authUser.email || "");
-          setInitialAccountSnapshot((previous) => ({
-            ...previous,
-            email: authUser.email || "",
-          }));
-          setAccountMessage(
-            isEn
-              ? "Your email address has been updated."
-              : "Alamat email akun berhasil diperbarui."
-          );
-        }
+      const latestEmail = freshUser.email || syncedProfile?.profile?.email || "";
+      const pendingKey = `ss-pending-email-${freshUser.id}`;
+      const pendingEmail = localStorage.getItem(pendingKey) || "";
+      const confirmedEmail = latestEmail.trim().toLowerCase();
+
+      setEditEmail(latestEmail);
+      setEmailInputValue(latestEmail);
+      setInitialAccountSnapshot((previous) => ({
+        ...previous,
+        email: latestEmail,
+      }));
+
+      if (pendingEmail && pendingEmail.trim().toLowerCase() === confirmedEmail) {
+        localStorage.removeItem(pendingKey);
+        setPendingVerificationEmail("");
+        setAccountMessage(
+          isEn
+            ? "Your email address has been updated."
+            : "Alamat email akun berhasil diperbarui."
+        );
+      } else {
+        setPendingVerificationEmail(freshUser.new_email || pendingEmail);
       }
-    ) || { subscription: null };
+    }
+
+    const { data: authListener } =
+      supabase?.auth.onAuthStateChange((event, session) => {
+        if (!active || !session?.user) return;
+        if (event !== "USER_UPDATED" && event !== "SIGNED_IN" && event !== "TOKEN_REFRESHED") {
+          return;
+        }
+        syncLatestAuthEmail();
+      }) || { subscription: null };
 
     async function init() {
       if (!isSupabaseConfigured || !supabase) {
@@ -908,8 +968,7 @@ export default function DashboardPage() {
       // getSession() reads the locally stored session. getUser() asks
       // Supabase Auth for the current server-side user record, which is
       // important after an email change has been confirmed.
-      const { data: freshUserData, error: freshUserError } =
-        await supabase.auth.getUser();
+      const { data: freshUserData, error: freshUserError } = await supabase.auth.getUser();
       if (!active) return;
       const currentAuthUser = freshUserData?.user || sessionUser;
 
@@ -995,7 +1054,11 @@ export default function DashboardPage() {
     setSavingAccount(false);
 
     if (error) {
-      setAccountMessage(isEn ? "Nickname could not be saved to your account." : "Nama panggilan belum berhasil disimpan ke akun.");
+      setAccountMessage(
+        isEn
+          ? "Nickname could not be saved to your account."
+          : "Nama panggilan belum berhasil disimpan ke akun."
+      );
       return;
     }
 
@@ -1038,9 +1101,16 @@ export default function DashboardPage() {
     localStorage.removeItem(`ss-avatar-${user.id}`);
 
     if (oldPath && oldPath !== uploaded.path) {
-      const { error: removeError } = await supabase.storage.from("profile-avatars").remove([oldPath]);
+      const { error: removeError } = await supabase.storage
+        .from("profile-avatars")
+        .remove([oldPath]);
       if (removeError) {
-        showToast(isEn ? "Photo updated; the old file could not be removed." : "Foto diperbarui, tetapi berkas lama belum dapat dihapus.", "error");
+        showToast(
+          isEn
+            ? "Photo updated; the old file could not be removed."
+            : "Foto diperbarui, tetapi berkas lama belum dapat dihapus.",
+          "error"
+        );
         return;
       }
     }
@@ -1054,7 +1124,10 @@ export default function DashboardPage() {
     setSavingAccount(false);
 
     if (error) {
-      setAccountMessage(error.message || (isEn ? "Profile photo could not be removed." : "Foto profil belum berhasil dihapus."));
+      setAccountMessage(
+        error.message ||
+          (isEn ? "Profile photo could not be removed." : "Foto profil belum berhasil dihapus.")
+      );
       return;
     }
 
@@ -1090,8 +1163,7 @@ export default function DashboardPage() {
 
     if (profErr) {
       setAccountMessage(
-        profErr.message ||
-          (isEn ? "Failed to update profile." : "Gagal memperbarui profil.")
+        profErr.message || (isEn ? "Failed to update profile." : "Gagal memperbarui profil.")
       );
       return;
     }
@@ -1270,7 +1342,8 @@ export default function DashboardPage() {
 
   const totalPages = Math.max(1, Math.ceil(filteredVisits.length / pageSize));
   const pagedVisits = filteredVisits.slice((visitPage - 1) * pageSize, visitPage * pageSize);
-    const filteredDocs = useMemo(() => {
+
+  const filteredDocs = useMemo(() => {
     return docs.filter((item) => {
       const q = docSearch.trim().toLowerCase();
       const matchesSearch =
@@ -1359,7 +1432,9 @@ export default function DashboardPage() {
     if (!editVisitReason.trim()) {
       setErrorInfo({
         message: isEn ? "Record title is required." : "Judul catatan wajib diisi.",
-        solution: isEn ? "Enter a title before saving." : "Masukkan judul catatan sebelum menyimpan.",
+        solution: isEn
+          ? "Enter a title before saving."
+          : "Masukkan judul catatan sebelum menyimpan.",
         isSystemError: false,
       });
       return;
@@ -1385,7 +1460,9 @@ export default function DashboardPage() {
 
     if (error) {
       setErrorInfo({
-        message: isEn ? "Health record could not be updated." : "Catatan kesehatan belum berhasil diperbarui.",
+        message: isEn
+          ? "Health record could not be updated."
+          : "Catatan kesehatan belum berhasil diperbarui.",
         solution: error.message,
         isSystemError: true,
       });
@@ -1453,7 +1530,9 @@ export default function DashboardPage() {
     if (error) {
       setErrorInfo({
         message: isEn ? "Entry could not be saved." : "Catatan belum berhasil disimpan.",
-        solution: isEn ? "Check your form fields and try again." : "Periksa kembali isian form lalu coba lagi.",
+        solution: isEn
+          ? "Check your form fields and try again."
+          : "Periksa kembali isian form lalu coba lagi.",
         isSystemError: true,
       });
       return;
@@ -1522,7 +1601,6 @@ export default function DashboardPage() {
       updateFields.status = editStatusOrSeverity;
       updateFields.dosage = editDosageValue.trim() || null;
       updateFields.frequency = editFrequencyValue.trim() || null;
-      // The reminder is saved to the per-account profile after the record update succeeds.
     } else if (activeSection === "allergies") {
       updateFields.allergen_name = cleanedTitle;
       updateFields.severity = editStatusOrSeverity;
@@ -1575,15 +1653,21 @@ export default function DashboardPage() {
     );
     if (inputValues.length === 0) {
       setErrorInfo({
-        message: isEn ? "Enter at least one measurement." : "Masukkan setidaknya satu hasil pengukuran.",
-        solution: isEn ? "Add a value before saving the vital record." : "Isi minimal satu nilai sebelum menyimpan tanda vital.",
+        message: isEn
+          ? "Enter at least one measurement."
+          : "Masukkan setidaknya satu hasil pengukuran.",
+        solution: isEn
+          ? "Add a value before saving the vital record."
+          : "Isi minimal satu nilai sebelum menyimpan tanda vital.",
         isSystemError: false,
       });
       return;
     }
     if (inputValues.some((value) => !Number.isFinite(Number(value)) || Number(value) <= 0)) {
       setErrorInfo({
-        message: isEn ? "Measurement values must be positive numbers." : "Nilai pengukuran harus berupa angka lebih dari nol.",
+        message: isEn
+          ? "Measurement values must be positive numbers."
+          : "Nilai pengukuran harus berupa angka lebih dari nol.",
         solution: isEn ? "Review the entered values." : "Periksa kembali nilai yang dimasukkan.",
         isSystemError: false,
       });
@@ -1611,8 +1695,14 @@ export default function DashboardPage() {
 
     if (error || !inserted) {
       setErrorInfo({
-        message: isEn ? "Vital measurement could not be saved." : "Tanda vital belum berhasil disimpan.",
-        solution: error?.message || (isEn ? "Check the vital_signs table and its RLS policies." : "Periksa tabel vital_signs dan kebijakan RLS di Supabase."),
+        message: isEn
+          ? "Vital measurement could not be saved."
+          : "Tanda vital belum berhasil disimpan.",
+        solution:
+          error?.message ||
+          (isEn
+            ? "Check the vital_signs table and its RLS policies."
+            : "Periksa tabel vital_signs dan kebijakan RLS di Supabase."),
         isSystemError: true,
       });
       return;
@@ -1671,7 +1761,9 @@ export default function DashboardPage() {
 
     if (error) {
       setErrorInfo({
-        message: isEn ? "Vital entry could not be updated." : "Catatan tanda vital belum berhasil diperbarui.",
+        message: isEn
+          ? "Vital entry could not be updated."
+          : "Catatan tanda vital belum berhasil diperbarui.",
         solution: error.message,
         isSystemError: true,
       });
@@ -1698,7 +1790,9 @@ export default function DashboardPage() {
 
     if (error) {
       setErrorInfo({
-        message: isEn ? "Vital entry could not be deleted." : "Catatan tanda vital belum berhasil dihapus.",
+        message: isEn
+          ? "Vital entry could not be deleted."
+          : "Catatan tanda vital belum berhasil dihapus.",
         solution: error.message,
         isSystemError: true,
       });
@@ -1724,7 +1818,9 @@ export default function DashboardPage() {
 
     if (error) {
       setErrorInfo({
-        message: isEn ? "Emergency information could not be saved." : "Informasi darurat belum berhasil disimpan.",
+        message: isEn
+          ? "Emergency information could not be saved."
+          : "Informasi darurat belum berhasil disimpan.",
         solution: error.message,
         isSystemError: true,
       });
@@ -1765,7 +1861,7 @@ export default function DashboardPage() {
           : ["- None recorded"]),
       ];
       return lines.join("\n");
-    }    
+    }
     const lines = [
       "SEHAT SAKU — RINGKASAN DARURAT",
       `Nama: ${nickname || profileName || "-"}`,
@@ -1813,7 +1909,10 @@ export default function DashboardPage() {
       await navigator.clipboard.writeText(buildEmergencySummaryText());
       showToast(isEn ? "Summary copied to clipboard." : "Ringkasan disalin ke clipboard.");
     } catch {
-      showToast(isEn ? "Unable to copy automatically." : "Tidak dapat menyalin otomatis.", "error");
+      showToast(
+        isEn ? "Unable to copy automatically." : "Tidak dapat menyalin otomatis.",
+        "error"
+      );
     }
   }
 
@@ -1857,7 +1956,9 @@ export default function DashboardPage() {
     if (error) {
       setErrorInfo({
         message: error.message,
-        solution: isEn ? "Ensure the storage bucket is active." : "Pastikan bucket penyimpanan aktif.",
+        solution: isEn
+          ? "Ensure the storage bucket is active."
+          : "Pastikan bucket penyimpanan aktif.",
         isSystemError: true,
       });
       return;
@@ -1873,8 +1974,6 @@ export default function DashboardPage() {
   }
 
   async function handleOpenDoc(storagePath) {
-    // Open a blank tab synchronously during the click so popup blockers
-    // do not reject the signed-URL navigation after the network request.
     const previewWindow = window.open("about:blank", "_blank");
     if (previewWindow) previewWindow.opener = null;
 
@@ -1883,7 +1982,9 @@ export default function DashboardPage() {
       previewWindow?.close();
       setErrorInfo({
         message: isEn ? "Unable to open document." : "Tidak dapat membuka dokumen.",
-        solution: error?.message || (isEn ? "Try again shortly." : "Coba kembali sebentar lagi."),
+        solution:
+          error?.message ||
+          (isEn ? "Try again shortly." : "Coba kembali sebentar lagi."),
         isSystemError: true,
       });
       return;
@@ -1892,7 +1993,6 @@ export default function DashboardPage() {
     if (previewWindow) {
       previewWindow.location.replace(signedUrl);
     } else {
-      // Fallback when the browser blocks new tabs.
       window.location.assign(signedUrl);
     }
   }
@@ -1978,7 +2078,9 @@ export default function DashboardPage() {
     if (!user?.email || !supabase) return;
 
     if (typeof enteredPassword !== "string" || !enteredPassword.trim()) {
-      setDeleteAccountError(isEn ? "Enter your account password." : "Masukkan password akun terlebih dahulu.");
+      setDeleteAccountError(
+        isEn ? "Enter your account password." : "Masukkan password akun terlebih dahulu."
+      );
       return;
     }
 
@@ -2000,8 +2102,6 @@ export default function DashboardPage() {
         return;
       }
 
-      // Deletion runs in an Edge Function so private Storage files can be
-      // removed with the service role before the Auth user is deleted.
       const { error: deleteError } = await supabase.functions.invoke("delete-own-user", {
         body: {},
       });
@@ -2027,7 +2127,6 @@ export default function DashboardPage() {
         `ss-med-taken-${userId}`,
       ].forEach((key) => localStorage.removeItem(key));
 
-      // Remove legacy browser-global keys from the old application version.
       ["ss-med-reminders", "ss-med-taken", "ss-theme", "ss-lang"].forEach((key) =>
         localStorage.removeItem(key)
       );
@@ -2038,7 +2137,9 @@ export default function DashboardPage() {
     } catch (error) {
       setDeleteAccountError(
         error?.message ||
-          (isEn ? "Account deletion failed unexpectedly." : "Penghapusan akun gagal karena kesalahan tak terduga.")
+          (isEn
+            ? "Account deletion failed unexpectedly."
+            : "Penghapusan akun gagal karena kesalahan tak terduga.")
       );
     } finally {
       setBusyDelete(false);
@@ -2052,7 +2153,9 @@ export default function DashboardPage() {
     const { error } = await persistMedicationPreferenceState(medReminderMap, next);
     if (error) {
       setErrorInfo({
-        message: isEn ? "Medication status could not be synchronized." : "Status obat belum berhasil disinkronkan.",
+        message: isEn
+          ? "Medication status could not be synchronized."
+          : "Status obat belum berhasil disinkronkan.",
         solution: error.message,
         isSystemError: true,
       });
@@ -2187,7 +2290,8 @@ export default function DashboardPage() {
           openSettingsSection("account");
         }}
       />
-            <DashboardSidebar
+
+      <DashboardSidebar
         isEn={isEn}
         navItems={navItems}
         activeSection={activeSection}
@@ -2315,7 +2419,9 @@ export default function DashboardPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="nextFollowUpDate">
-                    {isEn ? "Next follow-up date (optional)" : "Tanggal kontrol berikutnya (opsional)"}
+                    {isEn
+                      ? "Next follow-up date (optional)"
+                      : "Tanggal kontrol berikutnya (opsional)"}
                   </label>
                   <input
                     id="nextFollowUpDate"
@@ -2385,7 +2491,13 @@ export default function DashboardPage() {
                   {isEn ? "Cancel" : "Batal"}
                 </button>
                 <button type="submit" disabled={saving} className="btn btn-primary">
-                  {saving ? (isEn ? "Saving..." : "Menyimpan...") : isEn ? "Save record" : "Simpan catatan"}
+                  {saving
+                    ? isEn
+                      ? "Saving..."
+                      : "Menyimpan..."
+                    : isEn
+                    ? "Save record"
+                    : "Simpan catatan"}
                 </button>
               </div>
             </form>
@@ -2419,8 +2531,14 @@ export default function DashboardPage() {
                 <div className="visit-list">
                   <div className="visit-row">
                     <div>
-                      <div className="visit-title">1. {isEn ? "Add your first record" : "Tambah catatan pertama"}</div>
-                      <div className="visit-meta">{isEn ? "Start with your latest visit." : "Mulai dengan kunjungan terakhir Anda."}</div>
+                      <div className="visit-title">
+                        1. {isEn ? "Add your first record" : "Tambah catatan pertama"}
+                      </div>
+                      <div className="visit-meta">
+                        {isEn
+                          ? "Start with your latest visit."
+                          : "Mulai dengan kunjungan terakhir Anda."}
+                      </div>
                     </div>
                     <button type="button" onClick={() => setShowForm(true)} className="btn btn-primary">
                       {isEn ? "Add" : "Tambah"}
@@ -2428,19 +2546,42 @@ export default function DashboardPage() {
                   </div>
                   <div className="visit-row">
                     <div>
-                      <div className="visit-title">2. {isEn ? "Upload medical documents" : "Unggah dokumen medis"}</div>
-                      <div className="visit-meta">{isEn ? "Store lab results privately." : "Simpan hasil lab atau surat rujukan secara privat."}</div>
+                      <div className="visit-title">
+                        2. {isEn ? "Upload medical documents" : "Unggah dokumen medis"}
+                      </div>
+                      <div className="visit-meta">
+                        {isEn
+                          ? "Store lab results privately."
+                          : "Simpan hasil lab atau surat rujukan secara privat."}
+                      </div>
                     </div>
-                    <button type="button" onClick={() => handleSelectSection("documents")} className="btn btn-secondary">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection("documents")}
+                      className="btn btn-secondary"
+                    >
                       {isEn ? "Open" : "Buka"}
                     </button>
                   </div>
                   <div className="visit-row">
                     <div>
-                      <div className="visit-title">3. {isEn ? "Log medications, vitals, or emergency info" : "Catat obat, tanda vital, atau info darurat"}</div>
-                      <div className="visit-meta">{isEn ? "Keep personal notes organized." : "Tambahkan jika Anda ingin menyimpannya."}</div>
+                      <div className="visit-title">
+                        3.{" "}
+                        {isEn
+                          ? "Log medications, vitals, or emergency info"
+                          : "Catat obat, tanda vital, atau info darurat"}
+                      </div>
+                      <div className="visit-meta">
+                        {isEn
+                          ? "Keep personal notes organized."
+                          : "Tambahkan jika Anda ingin menyimpannya."}
+                      </div>
                     </div>
-                    <button type="button" onClick={() => handleSelectSection("emergency")} className="btn btn-secondary">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection("emergency")}
+                      className="btn btn-secondary"
+                    >
                       {isEn ? "Open" : "Buka"}
                     </button>
                   </div>
@@ -2450,7 +2591,9 @@ export default function DashboardPage() {
               <div className="grid-2" style={{ gridTemplateColumns: "2fr 1fr", alignItems: "start" }}>
                 <div className="panel">
                   <div className="panel-header">
-                    <h2 className="title-md" style={{ margin: 0 }}>{isEn ? "Recent activity" : "Aktivitas terbaru"}</h2>
+                    <h2 className="title-md" style={{ margin: 0 }}>
+                      {isEn ? "Recent activity" : "Aktivitas terbaru"}
+                    </h2>
                     <button
                       type="button"
                       onClick={() => handleSelectSection("history")}
@@ -2491,21 +2634,36 @@ export default function DashboardPage() {
                 <div className="panel">
                   <h2 className="title-md">{isEn ? "Quick access" : "Akses cepat"}</h2>
                   <div className="visit-list">
-                    <button type="button" onClick={() => handleSelectSection("history")} className="visit-row" style={{ width: "100%", textAlign: "left" }}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection("history")}
+                      className="visit-row"
+                      style={{ width: "100%", textAlign: "left" }}
+                    >
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
                         <SectionIcon name="history" />
                         <span>{isEn ? "View health history" : "Lihat riwayat kesehatan"}</span>
                       </span>
                       <span>›</span>
                     </button>
-                    <button type="button" onClick={() => handleSelectSection("vitals")} className="visit-row" style={{ width: "100%", textAlign: "left" }}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection("vitals")}
+                      className="visit-row"
+                      style={{ width: "100%", textAlign: "left" }}
+                    >
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
                         <SectionIcon name="vitals" />
                         <span>{isEn ? "Log vital signs" : "Catat tanda vital"}</span>
                       </span>
                       <span>›</span>
                     </button>
-                    <button type="button" onClick={() => handleSelectSection("emergency")} className="visit-row" style={{ width: "100%", textAlign: "left" }}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection("emergency")}
+                      className="visit-row"
+                      style={{ width: "100%", textAlign: "left" }}
+                    >
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
                         <SectionIcon name="emergency" />
                         <span>{isEn ? "Emergency summary" : "Ringkasan darurat"}</span>
@@ -2519,18 +2677,24 @@ export default function DashboardPage() {
           </>
         )}
 
-        {activeSection === "history" && (
-          selectedVisit ? (
+        {activeSection === "history" &&
+          (selectedVisit ? (
             <div className="panel">
               <div className="panel-header">
                 <div>
                   <div className="visit-meta">
                     {selectedVisit.visit_date} • {selectedVisit.visit_type}
                   </div>
-                  <h2 className="title-lg" style={{ marginTop: "4px" }}>{selectedVisit.reason}</h2>
-                                  </div>
+                  <h2 className="title-lg" style={{ marginTop: "4px" }}>
+                    {selectedVisit.reason}
+                  </h2>
+                </div>
                 <div style={{ display: "flex", gap: "8px" }}>
-                  <button type="button" onClick={() => setSelectedVisit(null)} className="btn btn-secondary">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVisit(null)}
+                    className="btn btn-secondary"
+                  >
                     {isEn ? "Back to list" : "Kembali ke daftar"}
                   </button>
                   <button
@@ -2543,12 +2707,22 @@ export default function DashboardPage() {
                     className="btn btn-secondary"
                   >
                     {editingVisitId === selectedVisit.id
-                      ? isEn ? "Close edit" : "Tutup edit"
-                      : isEn ? "Edit" : "Ubah"}
+                      ? isEn
+                        ? "Close edit"
+                        : "Tutup edit"
+                      : isEn
+                      ? "Edit"
+                      : "Ubah"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDeleteTarget({ ...selectedVisit, kind: "visit", label: selectedVisit.reason })}
+                    onClick={() =>
+                      setDeleteTarget({
+                        ...selectedVisit,
+                        kind: "visit",
+                        label: selectedVisit.reason,
+                      })
+                    }
                     className="btn btn-danger"
                   >
                     {isEn ? "Delete" : "Hapus"}
@@ -2562,15 +2736,20 @@ export default function DashboardPage() {
                   <div style={{ fontWeight: 600 }}>{selectedVisit.facility_name || "-"}</div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-label">{isEn ? "Next follow-up" : "Tanggal kontrol berikutnya"}</div>
+                  <div className="stat-label">
+                    {isEn ? "Next follow-up" : "Tanggal kontrol berikutnya"}
+                  </div>
                   <div style={{ fontWeight: 600 }}>{followUpMap[selectedVisit.id] || "-"}</div>
                 </div>
               </div>
 
               <div className="stat-card">
-                <div className="stat-label" style={{ marginBottom: "6px" }}>{isEn ? "Summary" : "Ringkasan"}</div>
+                <div className="stat-label" style={{ marginBottom: "6px" }}>
+                  {isEn ? "Summary" : "Ringkasan"}
+                </div>
                 <p style={{ margin: 0, fontSize: "14px" }}>
-                  {selectedVisit.summary || (isEn ? "No summary notes." : "Belum ada catatan ringkasan.")}
+                  {selectedVisit.summary ||
+                    (isEn ? "No summary notes." : "Belum ada catatan ringkasan.")}
                 </p>
               </div>
 
@@ -2580,15 +2759,31 @@ export default function DashboardPage() {
                   className="stat-card"
                   style={{ marginTop: "16px" }}
                 >
-                  <h3 className="title-md">{isEn ? "Edit health record" : "Ubah catatan kesehatan"}</h3>
+                  <h3 className="title-md">
+                    {isEn ? "Edit health record" : "Ubah catatan kesehatan"}
+                  </h3>
                   <div className="grid-2">
                     <div className="field">
-                      <label htmlFor="editVisitDate">{isEn ? "Visit date" : "Tanggal kunjungan"}</label>
-                      <input id="editVisitDate" type="date" required value={editVisitDate} onChange={(e) => setEditVisitDate(e.target.value)} className="control" />
+                      <label htmlFor="editVisitDate">
+                        {isEn ? "Visit date" : "Tanggal kunjungan"}
+                      </label>
+                      <input
+                        id="editVisitDate"
+                        type="date"
+                        required
+                        value={editVisitDate}
+                        onChange={(e) => setEditVisitDate(e.target.value)}
+                        className="control"
+                      />
                     </div>
                     <div className="field">
                       <label htmlFor="editVisitType">{isEn ? "Category" : "Kategori"}</label>
-                      <select id="editVisitType" value={editVisitType} onChange={(e) => setEditVisitType(e.target.value)} className="control">
+                      <select
+                        id="editVisitType"
+                        value={editVisitType}
+                        onChange={(e) => setEditVisitType(e.target.value)}
+                        className="control"
+                      >
                         <option value="Visit">{isEn ? "Visit" : "Kunjungan"}</option>
                         <option value="Laboratory">{isEn ? "Laboratory" : "Laboratorium"}</option>
                         <option value="Immunization">{isEn ? "Immunization" : "Imunisasi"}</option>
@@ -2597,28 +2792,69 @@ export default function DashboardPage() {
                       </select>
                     </div>
                     <div className="field">
-                      <label htmlFor="editVisitReason">{isEn ? "Title" : "Judul catatan"}</label>
-                      <input id="editVisitReason" type="text" required value={editVisitReason} onChange={(e) => setEditVisitReason(e.target.value)} className="control" />
+                      <label htmlFor="editVisitReason">
+                        {isEn ? "Title" : "Judul catatan"}
+                      </label>
+                      <input
+                        id="editVisitReason"
+                        type="text"
+                        required
+                        value={editVisitReason}
+                        onChange={(e) => setEditVisitReason(e.target.value)}
+                        className="control"
+                      />
                     </div>
                     <div className="field">
-                      <label htmlFor="editVisitFacility">{isEn ? "Facility" : "Fasilitas kesehatan"}</label>
-                      <input id="editVisitFacility" type="text" value={editVisitFacility} onChange={(e) => setEditVisitFacility(e.target.value)} className="control" />
+                      <label htmlFor="editVisitFacility">
+                        {isEn ? "Facility" : "Fasilitas kesehatan"}
+                      </label>
+                      <input
+                        id="editVisitFacility"
+                        type="text"
+                        value={editVisitFacility}
+                        onChange={(e) => setEditVisitFacility(e.target.value)}
+                        className="control"
+                      />
                     </div>
                     <div className="field">
-                      <label htmlFor="editVisitFollowUp">{isEn ? "Next follow-up" : "Tanggal kontrol berikutnya"}</label>
-                      <input id="editVisitFollowUp" type="date" value={editVisitFollowUp} onChange={(e) => setEditVisitFollowUp(e.target.value)} className="control" />
+                      <label htmlFor="editVisitFollowUp">
+                        {isEn ? "Next follow-up" : "Tanggal kontrol berikutnya"}
+                      </label>
+                      <input
+                        id="editVisitFollowUp"
+                        type="date"
+                        value={editVisitFollowUp}
+                        onChange={(e) => setEditVisitFollowUp(e.target.value)}
+                        className="control"
+                      />
                     </div>
                   </div>
                   <div className="field">
                     <label htmlFor="editVisitSummary">{isEn ? "Summary" : "Ringkasan"}</label>
-                    <textarea id="editVisitSummary" rows={3} value={editVisitSummary} onChange={(e) => setEditVisitSummary(e.target.value)} className="control" />
+                    <textarea
+                      id="editVisitSummary"
+                      rows={3}
+                      value={editVisitSummary}
+                      onChange={(e) => setEditVisitSummary(e.target.value)}
+                      className="control"
+                    />
                   </div>
                   <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-                    <button type="button" className="btn btn-secondary" onClick={() => setEditingVisitId(null)}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setEditingVisitId(null)}
+                    >
                       {isEn ? "Cancel" : "Batal"}
                     </button>
                     <button type="submit" className="btn btn-primary" disabled={saving}>
-                      {saving ? isEn ? "Saving..." : "Menyimpan..." : isEn ? "Save changes" : "Simpan perubahan"}
+                      {saving
+                        ? isEn
+                          ? "Saving..."
+                          : "Menyimpan..."
+                        : isEn
+                        ? "Save changes"
+                        : "Simpan perubahan"}
                     </button>
                   </div>
                 </form>
@@ -2635,7 +2871,11 @@ export default function DashboardPage() {
                     setVisitPage(1);
                   }}
                   className="control"
-                  placeholder={isEn ? "Search title, facility, or category" : "Cari judul, fasilitas, atau kategori"}
+                  placeholder={
+                    isEn
+                      ? "Search title, facility, or category"
+                      : "Cari judul, fasilitas, atau kategori"
+                  }
                 />
                 <select
                   value={visitCategoryFilter}
@@ -2655,7 +2895,9 @@ export default function DashboardPage() {
               </div>
 
               {pagedVisits.length === 0 ? (
-                <div className="empty-box">{isEn ? "No records match." : "Belum ada catatan yang cocok."}</div>
+                <div className="empty-box">
+                  {isEn ? "No records match." : "Belum ada catatan yang cocok."}
+                </div>
               ) : (
                 <div className="visit-list">
                   {pagedVisits.map((item) => (
@@ -2685,7 +2927,14 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "16px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginTop: "16px",
+                }}
+              >
                 <button
                   type="button"
                   disabled={visitPage <= 1}
@@ -2696,7 +2945,9 @@ export default function DashboardPage() {
                   {isEn ? "Previous" : "Sebelumnya"}
                 </button>
                 <span className="muted">
-                  {isEn ? `Page ${visitPage} of ${totalPages}` : `Halaman ${visitPage} dari ${totalPages}`}
+                  {isEn
+                    ? `Page ${visitPage} of ${totalPages}`
+                    : `Halaman ${visitPage} dari ${totalPages}`}
                 </span>
                 <button
                   type="button"
@@ -2709,17 +2960,20 @@ export default function DashboardPage() {
                 </button>
               </div>
             </div>
-          )
-        )}
+          ))}
 
         {activeSection === "documents" && (
           <>
             <div className="panel">
-              <h2 className="title-md">{isEn ? "Upload new document" : "Unggah dokumen baru"}</h2>
+              <h2 className="title-md">
+                {isEn ? "Upload new document" : "Unggah dokumen baru"}
+              </h2>
               <form onSubmit={handleUploadDoc}>
                 <div className="grid-2">
                   <div className="field">
-                    <label htmlFor="dashDocTitle">{isEn ? "Document title" : "Judul dokumen"}</label>
+                    <label htmlFor="dashDocTitle">
+                      {isEn ? "Document title" : "Judul dokumen"}
+                    </label>
                     <input
                       id="dashDocTitle"
                       type="text"
@@ -2731,7 +2985,9 @@ export default function DashboardPage() {
                   </div>
                   <div className="field">
                     <label htmlFor="dashDocFile">
-                      {isEn ? "File (PDF, JPG, PNG — max 10 MB)" : "Pilih file (PDF, JPG, PNG — maks. 10 MB)"}
+                      {isEn
+                        ? "File (PDF, JPG, PNG — max 10 MB)"
+                        : "Pilih file (PDF, JPG, PNG — maks. 10 MB)"}
                     </label>
                     <input
                       id="dashDocFile"
@@ -2745,7 +3001,9 @@ export default function DashboardPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="dashDocVisit">
-                    {isEn ? "Link to a health visit (optional)" : "Hubungkan ke riwayat kunjungan (opsional)"}
+                    {isEn
+                      ? "Link to a health visit (optional)"
+                      : "Hubungkan ke riwayat kunjungan (opsional)"}
                   </label>
                   <select
                     id="dashDocVisit"
@@ -2762,7 +3020,13 @@ export default function DashboardPage() {
                   </select>
                 </div>
                 <button type="submit" disabled={uploadingDoc || !docFile} className="btn btn-primary">
-                  {uploadingDoc ? (isEn ? "Uploading..." : "Mengunggah...") : isEn ? "Upload document" : "Unggah dokumen"}
+                  {uploadingDoc
+                    ? isEn
+                      ? "Uploading..."
+                      : "Mengunggah..."
+                    : isEn
+                    ? "Upload document"
+                    : "Unggah dokumen"}
                 </button>
               </form>
             </div>
@@ -2790,24 +3054,34 @@ export default function DashboardPage() {
               {loadingDocs ? (
                 <p className="muted">{isEn ? "Loading documents..." : "Memuat dokumen..."}</p>
               ) : filteredDocs.length === 0 ? (
-                <div className="empty-box">{isEn ? "No documents uploaded yet." : "Belum ada dokumen yang diunggah."}</div>
+                <div className="empty-box">
+                  {isEn ? "No documents uploaded yet." : "Belum ada dokumen yang diunggah."}
+                </div>
               ) : (
                 <div className="visit-list">
                   {filteredDocs.map((item) => (
                     <div key={item.id} className="visit-row">
                       <div>
                         <div className="visit-meta">
-                          {item.original_filename} • {Math.max(1, Math.round(item.file_size_bytes / 1024))} KB
+                          {item.original_filename} •{" "}
+                          {Math.max(1, Math.round(item.file_size_bytes / 1024))} KB
                         </div>
                         <div className="visit-title">{item.title}</div>
                       </div>
                       <div style={{ display: "flex", gap: "8px" }}>
-                        <button type="button" onClick={() => handleOpenDoc(item.storage_path)} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: "13px" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDoc(item.storage_path)}
+                          className="btn btn-secondary"
+                          style={{ padding: "6px 12px", fontSize: "13px" }}
+                        >
                           {isEn ? "Open" : "Lihat"}
                         </button>
                         <button
                           type="button"
-                          onClick={() => setDeleteTarget({ ...item, kind: "document", label: item.title })}
+                          onClick={() =>
+                            setDeleteTarget({ ...item, kind: "document", label: item.title })
+                          }
                           className="btn btn-danger"
                           style={{ padding: "6px 12px", fontSize: "13px" }}
                         >
@@ -2822,11 +3096,15 @@ export default function DashboardPage() {
           </>
         )}
 
-        {(activeSection === "medications" || activeSection === "allergies" || activeSection === "conditions") && (
+        {(activeSection === "medications" ||
+          activeSection === "allergies" ||
+          activeSection === "conditions") && (
           <>
             <div className="panel">
               <div className="panel-header" style={{ alignItems: "center" }}>
-                <h2 className="title-md" style={{ margin: 0 }}>{isEn ? "Add entry" : "Tambah catatan"}</h2>
+                <h2 className="title-md" style={{ margin: 0 }}>
+                  {isEn ? "Add entry" : "Tambah catatan"}
+                </h2>
                 {activeSection === "medications" && (
                   <button
                     type="button"
@@ -2850,27 +3128,63 @@ export default function DashboardPage() {
                   <div className="grid-2">
                     <div className="field">
                       <label htmlFor="dMedName">{isEn ? "Medication name" : "Nama obat"}</label>
-                      <input id="dMedName" type="text" required value={medName} onChange={(e) => setMedName(e.target.value)} className="control" />
+                      <input
+                        id="dMedName"
+                        type="text"
+                        required
+                        value={medName}
+                        onChange={(e) => setMedName(e.target.value)}
+                        className="control"
+                      />
                     </div>
                     <div className="field">
                       <label htmlFor="dMedStatus">{isEn ? "Status" : "Status"}</label>
-                      <select id="dMedStatus" value={medStatus} onChange={(e) => setMedStatus(e.target.value)} className="control">
+                      <select
+                        id="dMedStatus"
+                        value={medStatus}
+                        onChange={(e) => setMedStatus(e.target.value)}
+                        className="control"
+                      >
                         <option value="taking">{isEn ? "In use" : "Sedang digunakan"}</option>
                         <option value="stopped">{isEn ? "Stopped" : "Dihentikan"}</option>
                         <option value="unknown">{isEn ? "Unknown" : "Tidak diketahui"}</option>
                       </select>
                     </div>
                     <div className="field">
-                      <label htmlFor="dDosage">{isEn ? "Dosage (optional)" : "Dosis (opsional)"}</label>
-                      <input id="dDosage" type="text" value={dosage} onChange={(e) => setDosage(e.target.value)} className="control" />
+                      <label htmlFor="dDosage">
+                        {isEn ? "Dosage (optional)" : "Dosis (opsional)"}
+                      </label>
+                      <input
+                        id="dDosage"
+                        type="text"
+                        value={dosage}
+                        onChange={(e) => setDosage(e.target.value)}
+                        className="control"
+                      />
                     </div>
                     <div className="field">
-                      <label htmlFor="dFrequency">{isEn ? "Frequency (optional)" : "Frekuensi (opsional)"}</label>
-                      <input id="dFrequency" type="text" value={frequency} onChange={(e) => setFrequency(e.target.value)} className="control" />
+                      <label htmlFor="dFrequency">
+                        {isEn ? "Frequency (optional)" : "Frekuensi (opsional)"}
+                      </label>
+                      <input
+                        id="dFrequency"
+                        type="text"
+                        value={frequency}
+                        onChange={(e) => setFrequency(e.target.value)}
+                        className="control"
+                      />
                     </div>
                     <div className="field">
-                      <label htmlFor="dReminderTime">{isEn ? "Daily reminder time" : "Jam pengingat harian"}</label>
-                      <input id="dReminderTime" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="control" />
+                      <label htmlFor="dReminderTime">
+                        {isEn ? "Daily reminder time" : "Jam pengingat harian"}
+                      </label>
+                      <input
+                        id="dReminderTime"
+                        type="time"
+                        value={reminderTime}
+                        onChange={(e) => setReminderTime(e.target.value)}
+                        className="control"
+                      />
                     </div>
                   </div>
                 )}
@@ -2879,11 +3193,23 @@ export default function DashboardPage() {
                   <div className="grid-2">
                     <div className="field">
                       <label htmlFor="dAllergen">{isEn ? "Allergen" : "Alergen"}</label>
-                      <input id="dAllergen" type="text" required value={allergenName} onChange={(e) => setAllergenName(e.target.value)} className="control" />
+                      <input
+                        id="dAllergen"
+                        type="text"
+                        required
+                        value={allergenName}
+                        onChange={(e) => setAllergenName(e.target.value)}
+                        className="control"
+                      />
                     </div>
                     <div className="field">
                       <label htmlFor="dSeverity">{isEn ? "Level" : "Tingkat"}</label>
-                      <select id="dSeverity" value={severity} onChange={(e) => setSeverity(e.target.value)} className="control">
+                      <select
+                        id="dSeverity"
+                        value={severity}
+                        onChange={(e) => setSeverity(e.target.value)}
+                        className="control"
+                      >
                         <option value="mild">{isEn ? "Mild" : "Ringan"}</option>
                         <option value="moderate">{isEn ? "Moderate" : "Sedang"}</option>
                         <option value="severe">{isEn ? "Severe" : "Berat"}</option>
@@ -2891,8 +3217,16 @@ export default function DashboardPage() {
                       </select>
                     </div>
                     <div className="field" style={{ gridColumn: "1 / -1" }}>
-                      <label htmlFor="dReaction">{isEn ? "Reaction (optional)" : "Reaksi (opsional)"}</label>
-                      <input id="dReaction" type="text" value={reaction} onChange={(e) => setReaction(e.target.value)} className="control" />
+                      <label htmlFor="dReaction">
+                        {isEn ? "Reaction (optional)" : "Reaksi (opsional)"}
+                      </label>
+                      <input
+                        id="dReaction"
+                        type="text"
+                        value={reaction}
+                        onChange={(e) => setReaction(e.target.value)}
+                        className="control"
+                      />
                     </div>
                   </div>
                 )}
@@ -2901,11 +3235,23 @@ export default function DashboardPage() {
                   <div className="grid-2">
                     <div className="field">
                       <label htmlFor="dCondition">{isEn ? "Condition" : "Kondisi"}</label>
-                      <input id="dCondition" type="text" required value={conditionName} onChange={(e) => setConditionName(e.target.value)} className="control" />
+                      <input
+                        id="dCondition"
+                        type="text"
+                        required
+                        value={conditionName}
+                        onChange={(e) => setConditionName(e.target.value)}
+                        className="control"
+                      />
                     </div>
                     <div className="field">
                       <label htmlFor="dCondStatus">{isEn ? "Status" : "Status"}</label>
-                      <select id="dCondStatus" value={condStatus} onChange={(e) => setCondStatus(e.target.value)} className="control">
+                      <select
+                        id="dCondStatus"
+                        value={condStatus}
+                        onChange={(e) => setCondStatus(e.target.value)}
+                        className="control"
+                      >
                         <option value="active">{isEn ? "Active" : "Aktif"}</option>
                         <option value="resolved">{isEn ? "Resolved" : "Selesai"}</option>
                         <option value="unknown">{isEn ? "Unknown" : "Tidak diketahui"}</option>
@@ -2915,12 +3261,26 @@ export default function DashboardPage() {
                 )}
 
                 <div className="field">
-                  <label htmlFor="dRecNotes">{isEn ? "Additional notes (optional)" : "Catatan tambahan (opsional)"}</label>
-                  <textarea id="dRecNotes" rows={2} value={recNotes} onChange={(e) => setRecNotes(e.target.value)} className="control" />
+                  <label htmlFor="dRecNotes">
+                    {isEn ? "Additional notes (optional)" : "Catatan tambahan (opsional)"}
+                  </label>
+                  <textarea
+                    id="dRecNotes"
+                    rows={2}
+                    value={recNotes}
+                    onChange={(e) => setRecNotes(e.target.value)}
+                    className="control"
+                  />
                 </div>
 
                 <button type="submit" disabled={savingRecord} className="btn btn-primary">
-                  {savingRecord ? (isEn ? "Saving..." : "Menyimpan...") : isEn ? "Save entry" : "Simpan catatan"}
+                  {savingRecord
+                    ? isEn
+                      ? "Saving..."
+                      : "Menyimpan..."
+                    : isEn
+                    ? "Save entry"
+                    : "Simpan catatan"}
                 </button>
               </form>
             </div>
@@ -2930,7 +3290,9 @@ export default function DashboardPage() {
               {loadingRecords ? (
                 <p className="muted">{isEn ? "Loading data..." : "Memuat data..."}</p>
               ) : records.length === 0 ? (
-                <div className="empty-box">{isEn ? "No entries yet." : "Belum ada catatan pada bagian ini."}</div>
+                <div className="empty-box">
+                  {isEn ? "No entries yet." : "Belum ada catatan pada bagian ini."}
+                </div>
               ) : (
                 <div className="visit-list">
                   {records.map((item) => {
@@ -2944,8 +3306,20 @@ export default function DashboardPage() {
                     const isEditing = editingRecordId === item.id;
 
                     return (
-                      <div key={item.id} className="visit-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                      <div
+                        key={item.id}
+                        className="visit-row"
+                        style={{ flexDirection: "column", alignItems: "stretch" }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "10px",
+                            flexWrap: "wrap",
+                          }}
+                        >
                           <div>
                             <div className="visit-title">{titleText}</div>
                             <div className="visit-meta">
@@ -2959,7 +3333,14 @@ export default function DashboardPage() {
                                 .join(" • ")}
                             </div>
                           </div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "8px",
+                              flexWrap: "wrap",
+                            }}
+                          >
                             <span className="badge">{badgeText}</span>
                             {activeSection === "medications" && (
                               <button
@@ -2978,8 +3359,10 @@ export default function DashboardPage() {
                               </button>
                             )}
                             <button
-                                                          type="button"
-                              onClick={() => (isEditing ? setEditingRecordId(null) : startEditRecord(item))}
+                              type="button"
+                              onClick={() =>
+                                isEditing ? setEditingRecordId(null) : startEditRecord(item)
+                              }
                               className="btn btn-secondary"
                               style={{ padding: "6px 12px", fontSize: "13px" }}
                             >
@@ -2993,7 +3376,9 @@ export default function DashboardPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeleteTarget({ ...item, kind: activeSection, label: titleText })}
+                              onClick={() =>
+                                setDeleteTarget({ ...item, kind: activeSection, label: titleText })
+                              }
                               className="btn btn-danger"
                               style={{ padding: "6px 12px", fontSize: "13px" }}
                             >
@@ -3023,16 +3408,30 @@ export default function DashboardPage() {
                                 />
                               </div>
                               <div className="field">
-                                <label>{activeSection === "allergies" ? (isEn ? "Level" : "Tingkat") : (isEn ? "Status" : "Status")}</label>
+                                <label>
+                                  {activeSection === "allergies"
+                                    ? isEn
+                                      ? "Level"
+                                      : "Tingkat"
+                                    : isEn
+                                    ? "Status"
+                                    : "Status"}
+                                </label>
                                 {activeSection === "medications" && (
                                   <select
                                     value={editStatusOrSeverity}
                                     onChange={(e) => setEditStatusOrSeverity(e.target.value)}
                                     className="control"
                                   >
-                                    <option value="taking">{isEn ? "In use" : "Sedang digunakan"}</option>
-                                    <option value="stopped">{isEn ? "Stopped" : "Dihentikan"}</option>
-                                    <option value="unknown">{isEn ? "Unknown" : "Tidak diketahui"}</option>
+                                    <option value="taking">
+                                      {isEn ? "In use" : "Sedang digunakan"}
+                                    </option>
+                                    <option value="stopped">
+                                      {isEn ? "Stopped" : "Dihentikan"}
+                                    </option>
+                                    <option value="unknown">
+                                      {isEn ? "Unknown" : "Tidak diketahui"}
+                                    </option>
                                   </select>
                                 )}
                                 {activeSection === "allergies" && (
@@ -3044,7 +3443,9 @@ export default function DashboardPage() {
                                     <option value="mild">{isEn ? "Mild" : "Ringan"}</option>
                                     <option value="moderate">{isEn ? "Moderate" : "Sedang"}</option>
                                     <option value="severe">{isEn ? "Severe" : "Berat"}</option>
-                                    <option value="unknown">{isEn ? "Unknown" : "Tidak diketahui"}</option>
+                                    <option value="unknown">
+                                      {isEn ? "Unknown" : "Tidak diketahui"}
+                                    </option>
                                   </select>
                                 )}
                                 {activeSection === "conditions" && (
@@ -3054,8 +3455,12 @@ export default function DashboardPage() {
                                     className="control"
                                   >
                                     <option value="active">{isEn ? "Active" : "Aktif"}</option>
-                                    <option value="resolved">{isEn ? "Resolved" : "Selesai"}</option>
-                                    <option value="unknown">{isEn ? "Unknown" : "Tidak diketahui"}</option>
+                                    <option value="resolved">
+                                      {isEn ? "Resolved" : "Selesai"}
+                                    </option>
+                                    <option value="unknown">
+                                      {isEn ? "Unknown" : "Tidak diketahui"}
+                                    </option>
                                   </select>
                                 )}
                               </div>
@@ -3080,13 +3485,15 @@ export default function DashboardPage() {
                                     />
                                   </div>
                                   <div className="field">
-                                    <label>{isEn ? "Daily reminder time" : "Jam pengingat harian"}</label>
-                                  <input
-                                    type="time"
-                                    value={editReminderValue}
-                                    onChange={(e) => setEditReminderValue(e.target.value)}
-                                    className="control"
-                                  />
+                                    <label>
+                                      {isEn ? "Daily reminder time" : "Jam pengingat harian"}
+                                    </label>
+                                    <input
+                                      type="time"
+                                      value={editReminderValue}
+                                      onChange={(e) => setEditReminderValue(e.target.value)}
+                                      className="control"
+                                    />
                                   </div>
                                 </>
                               )}
@@ -3112,7 +3519,11 @@ export default function DashboardPage() {
                               </div>
                             </div>
                             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                              <button type="submit" className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "13px" }}>
+                              <button
+                                type="submit"
+                                className="btn btn-primary"
+                                style={{ padding: "6px 12px", fontSize: "13px" }}
+                              >
                                 {isEn ? "Save changes" : "Simpan perubahan"}
                               </button>
                             </div>
@@ -3130,7 +3541,10 @@ export default function DashboardPage() {
         {activeSection === "vitals" && (
           <>
             <div className="panel">
-              <h2 className="title-md" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <h2
+                className="title-md"
+                style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              >
                 <SectionIcon name="vitals" />
                 <span>{isEn ? "Record vital signs" : "Catat tanda vital mandiri"}</span>
               </h2>
@@ -3138,32 +3552,105 @@ export default function DashboardPage() {
                 <div className="grid-2">
                   <div className="field">
                     <label htmlFor="vitalDate">{isEn ? "Date" : "Tanggal"}</label>
-                    <input id="vitalDate" type="date" required value={vitalDate} onChange={(e) => setVitalDate(e.target.value)} className="control" />
+                    <input
+                      id="vitalDate"
+                      type="date"
+                      required
+                      value={vitalDate}
+                      onChange={(e) => setVitalDate(e.target.value)}
+                      className="control"
+                    />
                   </div>
                   <div className="field">
-                    <label htmlFor="systolic">{isEn ? "Systolic BP (mmHg)" : "Tekanan darah sistolik (mmHg)"}</label>
-                    <input id="systolic" type="number" min="50" max="260" value={systolic} onChange={(e) => setSystolic(e.target.value)} className="control" placeholder="120" />
+                    <label htmlFor="systolic">
+                      {isEn ? "Systolic BP (mmHg)" : "Tekanan darah sistolik (mmHg)"}
+                    </label>
+                    <input
+                      id="systolic"
+                      type="number"
+                      min="50"
+                      max="260"
+                      value={systolic}
+                      onChange={(e) => setSystolic(e.target.value)}
+                      className="control"
+                      placeholder="120"
+                    />
                   </div>
                   <div className="field">
-                    <label htmlFor="diastolic">{isEn ? "Diastolic BP (mmHg)" : "Tekanan darah diastolik (mmHg)"}</label>
-                    <input id="diastolic" type="number" min="30" max="160" value={diastolic} onChange={(e) => setDiastolic(e.target.value)} className="control" placeholder="80" />
+                    <label htmlFor="diastolic">
+                      {isEn ? "Diastolic BP (mmHg)" : "Tekanan darah diastolik (mmHg)"}
+                    </label>
+                    <input
+                      id="diastolic"
+                      type="number"
+                      min="30"
+                      max="160"
+                      value={diastolic}
+                      onChange={(e) => setDiastolic(e.target.value)}
+                      className="control"
+                      placeholder="80"
+                    />
                   </div>
                   <div className="field">
-                    <label htmlFor="heartRate">{isEn ? "Heart rate (bpm)" : "Denyut nadi (bpm)"}</label>
-                    <input id="heartRate" type="number" min="30" max="220" value={heartRate} onChange={(e) => setHeartRate(e.target.value)} className="control" placeholder="72" />
+                    <label htmlFor="heartRate">
+                      {isEn ? "Heart rate (bpm)" : "Denyut nadi (bpm)"}
+                    </label>
+                    <input
+                      id="heartRate"
+                      type="number"
+                      min="30"
+                      max="220"
+                      value={heartRate}
+                      onChange={(e) => setHeartRate(e.target.value)}
+                      className="control"
+                      placeholder="72"
+                    />
                   </div>
                   <div className="field">
-                    <label htmlFor="weightKg">{isEn ? "Weight (kg)" : "Berat badan (kg)"}</label>
-                    <input id="weightKg" type="number" step="0.1" min="1" max="350" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} className="control" placeholder="58.5" />
+                    <label htmlFor="weightKg">
+                      {isEn ? "Weight (kg)" : "Berat badan (kg)"}
+                    </label>
+                    <input
+                      id="weightKg"
+                      type="number"
+                      step="0.1"
+                      min="1"
+                      max="350"
+                      value={weightKg}
+                      onChange={(e) => setWeightKg(e.target.value)}
+                      className="control"
+                      placeholder="58.5"
+                    />
                   </div>
                   <div className="field">
-                    <label htmlFor="temperatureC">{isEn ? "Body temperature (°C)" : "Suhu tubuh (°C)"}</label>
-                    <input id="temperatureC" type="number" step="0.1" min="32" max="43" value={temperatureC} onChange={(e) => setTemperatureC(e.target.value)} className="control" placeholder="36.6" />
+                    <label htmlFor="temperatureC">
+                      {isEn ? "Body temperature (°C)" : "Suhu tubuh (°C)"}
+                    </label>
+                    <input
+                      id="temperatureC"
+                      type="number"
+                      step="0.1"
+                      min="32"
+                      max="43"
+                      value={temperatureC}
+                      onChange={(e) => setTemperatureC(e.target.value)}
+                      className="control"
+                      placeholder="36.6"
+                    />
                   </div>
                 </div>
                 <div className="field">
-                  <label htmlFor="vitalNote">{isEn ? "Notes (optional)" : "Catatan (opsional)"}</label>
-                  <input id="vitalNote" type="text" value={vitalNote} onChange={(e) => setVitalNote(e.target.value)} className="control" placeholder={isEn ? "Measured in the morning" : "Diukur pagi hari"} />
+                  <label htmlFor="vitalNote">
+                    {isEn ? "Notes (optional)" : "Catatan (opsional)"}
+                  </label>
+                  <input
+                    id="vitalNote"
+                    type="text"
+                    value={vitalNote}
+                    onChange={(e) => setVitalNote(e.target.value)}
+                    className="control"
+                    placeholder={isEn ? "Measured in the morning" : "Diukur pagi hari"}
+                  />
                 </div>
                 <button type="submit" className="btn btn-primary">
                   {isEn ? "Save measurement" : "Simpan tanda vital"}
@@ -3172,17 +3659,33 @@ export default function DashboardPage() {
             </div>
 
             <div className="panel">
-              <h2 className="title-md">{isEn ? "Measurement history" : "Riwayat pengukuran"}</h2>
+              <h2 className="title-md">
+                {isEn ? "Measurement history" : "Riwayat pengukuran"}
+              </h2>
               {vitals.length === 0 ? (
-                <div className="empty-box">{isEn ? "No vital measurements recorded yet." : "Belum ada catatan tanda vital."}</div>
+                <div className="empty-box">
+                  {isEn ? "No vital measurements recorded yet." : "Belum ada catatan tanda vital."}
+                </div>
               ) : (
                 <div className="visit-list">
                   {vitals.map((v) => {
                     const submitClock = formatSubmitTime(v.submitted_at || v.created_at, lang);
                     const isEditing = editingVitalId === v.id;
                     return (
-                      <div key={v.id} className="visit-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                      <div
+                        key={v.id}
+                        className="visit-row"
+                        style={{ flexDirection: "column", alignItems: "stretch" }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "10px",
+                            flexWrap: "wrap",
+                          }}
+                        >
                           <div>
                             <div className="visit-meta">
                               {v.recorded_date}
@@ -3197,7 +3700,9 @@ export default function DashboardPage() {
                                   : "",
                                 v.heart_rate ? `${isEn ? "HR" : "Nadi"}: ${v.heart_rate} bpm` : "",
                                 v.weight_kg ? `${isEn ? "Weight" : "BB"}: ${v.weight_kg} kg` : "",
-                                v.temperature_c ? `${isEn ? "Temp" : "Suhu"}: ${v.temperature_c} °C` : "",
+                                v.temperature_c
+                                  ? `${isEn ? "Temp" : "Suhu"}: ${v.temperature_c} °C`
+                                  : "",
                               ]
                                 .filter(Boolean)
                                 .join(" • ") || (isEn ? "Vital entry" : "Catatan pengukuran")}
@@ -3242,35 +3747,77 @@ export default function DashboardPage() {
                             <div className="grid-2">
                               <div className="field">
                                 <label>{isEn ? "Date" : "Tanggal"}</label>
-                                <input type="date" required value={editVitalDate} onChange={(e) => setEditVitalDate(e.target.value)} className="control" />
+                                <input
+                                  type="date"
+                                  required
+                                  value={editVitalDate}
+                                  onChange={(e) => setEditVitalDate(e.target.value)}
+                                  className="control"
+                                />
                               </div>
                               <div className="field">
                                 <label>{isEn ? "Systolic BP (mmHg)" : "Sistolik (mmHg)"}</label>
-                                <input type="number" value={editSystolic} onChange={(e) => setEditSystolic(e.target.value)} className="control" />
+                                <input
+                                  type="number"
+                                  value={editSystolic}
+                                  onChange={(e) => setEditSystolic(e.target.value)}
+                                  className="control"
+                                />
                               </div>
                               <div className="field">
                                 <label>{isEn ? "Diastolic BP (mmHg)" : "Diastolik (mmHg)"}</label>
-                                <input type="number" value={editDiastolic} onChange={(e) => setEditDiastolic(e.target.value)} className="control" />
+                                <input
+                                  type="number"
+                                  value={editDiastolic}
+                                  onChange={(e) => setEditDiastolic(e.target.value)}
+                                  className="control"
+                                />
                               </div>
                               <div className="field">
                                 <label>{isEn ? "Heart rate (bpm)" : "Denyut nadi (bpm)"}</label>
-                                <input type="number" value={editHeartRate} onChange={(e) => setEditHeartRate(e.target.value)} className="control" />
+                                <input
+                                  type="number"
+                                  value={editHeartRate}
+                                  onChange={(e) => setEditHeartRate(e.target.value)}
+                                  className="control"
+                                />
                               </div>
                               <div className="field">
                                 <label>{isEn ? "Weight (kg)" : "Berat badan (kg)"}</label>
-                                <input type="number" step="0.1" value={editWeightKg} onChange={(e) => setEditWeightKg(e.target.value)} className="control" />
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  value={editWeightKg}
+                                  onChange={(e) => setEditWeightKg(e.target.value)}
+                                  className="control"
+                                />
                               </div>
                               <div className="field">
                                 <label>{isEn ? "Body temperature (°C)" : "Suhu tubuh (°C)"}</label>
-                                <input type="number" step="0.1" value={editTemperatureC} onChange={(e) => setEditTemperatureC(e.target.value)} className="control" />
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  value={editTemperatureC}
+                                  onChange={(e) => setEditTemperatureC(e.target.value)}
+                                  className="control"
+                                />
                               </div>
                             </div>
                             <div className="field">
                               <label>{isEn ? "Notes" : "Catatan"}</label>
-                              <input type="text" value={editVitalNote} onChange={(e) => setEditVitalNote(e.target.value)} className="control" />
+                              <input
+                                type="text"
+                                value={editVitalNote}
+                                onChange={(e) => setEditVitalNote(e.target.value)}
+                                className="control"
+                              />
                             </div>
                             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                              <button type="submit" className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "13px" }}>
+                              <button
+                                type="submit"
+                                className="btn btn-primary"
+                                style={{ padding: "6px 12px", fontSize: "13px" }}
+                              >
                                 {isEn ? "Save changes" : "Simpan perubahan"}
                               </button>
                             </div>
@@ -3290,9 +3837,21 @@ export default function DashboardPage() {
             <div className="panel">
               <div className="panel-header">
                 <div>
-                  <h2 className="title-md" style={{ marginBottom: "4px", display: "flex", alignItems: "center", gap: "8px" }}>
+                  <h2
+                    className="title-md"
+                    style={{
+                      marginBottom: "4px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
                     <SectionIcon name="emergency" />
-                    <span>{isEn ? "Emergency information & contact" : "Informasi & kontak darurat"}</span>
+                    <span>
+                      {isEn
+                        ? "Emergency information & contact"
+                        : "Informasi & kontak darurat"}
+                    </span>
                   </h2>
                   <p className="muted">
                     {isEn
@@ -3308,8 +3867,15 @@ export default function DashboardPage() {
               <form onSubmit={handleSaveEmergencyInfo}>
                 <div className="grid-2">
                   <div className="field">
-                    <label htmlFor="bloodType">{isEn ? "Blood type" : "Golongan darah"}</label>
-                    <select id="bloodType" value={bloodType} onChange={(e) => setBloodType(e.target.value)} className="control">
+                    <label htmlFor="bloodType">
+                      {isEn ? "Blood type" : "Golongan darah"}
+                    </label>
+                    <select
+                      id="bloodType"
+                      value={bloodType}
+                      onChange={(e) => setBloodType(e.target.value)}
+                      className="control"
+                    >
                       <option value="">{isEn ? "Not set" : "Belum dipilih"}</option>
                       <option value="A+">A+</option>
                       <option value="A-">A-</option>
@@ -3322,16 +3888,42 @@ export default function DashboardPage() {
                     </select>
                   </div>
                   <div className="field">
-                    <label htmlFor="ecName">{isEn ? "Emergency contact name" : "Nama kontak darurat"}</label>
-                    <input id="ecName" type="text" value={emergencyContactName} onChange={(e) => setEmergencyContactName(e.target.value)} className="control" placeholder={isEn ? "Parent / Guardian" : "Orang tua / Wali"} />
+                    <label htmlFor="ecName">
+                      {isEn ? "Emergency contact name" : "Nama kontak darurat"}
+                    </label>
+                    <input
+                      id="ecName"
+                      type="text"
+                      value={emergencyContactName}
+                      onChange={(e) => setEmergencyContactName(e.target.value)}
+                      className="control"
+                      placeholder={isEn ? "Parent / Guardian" : "Orang tua / Wali"}
+                    />
                   </div>
                   <div className="field">
-                    <label htmlFor="ecPhone">{isEn ? "Emergency contact phone" : "Nomor telepon darurat"}</label>
-                    <input id="ecPhone" type="text" value={emergencyContactPhone} onChange={(e) => setEmergencyContactPhone(e.target.value)} className="control" placeholder="0812-0000-0000" />
+                    <label htmlFor="ecPhone">
+                      {isEn ? "Emergency contact phone" : "Nomor telepon darurat"}
+                    </label>
+                    <input
+                      id="ecPhone"
+                      type="text"
+                      value={emergencyContactPhone}
+                      onChange={(e) => setEmergencyContactPhone(e.target.value)}
+                      className="control"
+                      placeholder="0812-0000-0000"
+                    />
                   </div>
                   <div className="field">
-                    <label htmlFor="ecNotes">{isEn ? "Important notes" : "Catatan penting"}</label>
-                    <input id="ecNotes" type="text" value={emergencyNotes} onChange={(e) => setEmergencyNotes(e.target.value)} className="control" />
+                    <label htmlFor="ecNotes">
+                      {isEn ? "Important notes" : "Catatan penting"}
+                    </label>
+                    <input
+                      id="ecNotes"
+                      type="text"
+                      value={emergencyNotes}
+                      onChange={(e) => setEmergencyNotes(e.target.value)}
+                      className="control"
+                    />
                   </div>
                 </div>
                 <button type="submit" className="btn btn-primary">
@@ -3341,16 +3933,22 @@ export default function DashboardPage() {
             </div>
 
             <div className="panel">
-              <h2 className="title-md">{isEn ? "Quick health card" : "Kartu ringkasan kesehatan"}</h2>
+              <h2 className="title-md">
+                {isEn ? "Quick health card" : "Kartu ringkasan kesehatan"}
+              </h2>
               <div className="grid-2">
                 <div className="stat-card">
-                  <div className="stat-label">{isEn ? "Blood type & Contact" : "Golongan Darah & Kontak"}</div>
+                  <div className="stat-label">
+                    {isEn ? "Blood type & Contact" : "Golongan Darah & Kontak"}
+                  </div>
                   <div style={{ fontWeight: 600, marginTop: "4px" }}>
                     {bloodType || "-"} • {emergencyContactName || "-"} ({emergencyContactPhone || "-"})
                   </div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-label">{isEn ? "Recorded allergies" : "Alergi tercatat"}</div>
+                  <div className="stat-label">
+                    {isEn ? "Recorded allergies" : "Alergi tercatat"}
+                  </div>
                   <div style={{ fontWeight: 600, marginTop: "4px" }}>
                     {summaryAllergies.length
                       ? summaryAllergies.map((a) => a.allergen_name).join(", ")
@@ -3360,7 +3958,9 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-label">{isEn ? "Recorded medications" : "Obat tercatat"}</div>
+                  <div className="stat-label">
+                    {isEn ? "Recorded medications" : "Obat tercatat"}
+                  </div>
                   <div style={{ fontWeight: 600, marginTop: "4px" }}>
                     {summaryMeds.length
                       ? summaryMeds.map((m) => m.medication_name).join(", ")
@@ -3370,7 +3970,9 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="stat-card">
-                  <div className="stat-label">{isEn ? "Recorded conditions" : "Kondisi tercatat"}</div>
+                  <div className="stat-label">
+                    {isEn ? "Recorded conditions" : "Kondisi tercatat"}
+                  </div>
                   <div style={{ fontWeight: 600, marginTop: "4px" }}>
                     {summaryConditions.length
                       ? summaryConditions.map((c) => c.condition_name).join(", ")
@@ -3402,7 +4004,11 @@ export default function DashboardPage() {
 
       <ConfirmModal
         open={deleteAccountConfirmOpen}
-        title={isEn ? "Are you sure you want to delete your account?" : "Apakah benar-benar ingin menghapus akun?"}
+        title={
+          isEn
+            ? "Are you sure you want to delete your account?"
+            : "Apakah benar-benar ingin menghapus akun?"
+        }
         message={
           isEn
             ? "All records, documents, medications, and allergies will be permanently deleted."
