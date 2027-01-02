@@ -96,42 +96,6 @@ export default function DashboardSidebar({
         }}
       >
         <div style={{ width: "100%" }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: sidebarCollapsed ? "center" : "flex-start",
-              marginBottom: "8px",
-            }}
-          >
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              title={sidebarToggleHint}
-              aria-label={sidebarToggleHint}
-              className="btn btn-secondary"
-              style={{
-                padding: "6px 8px",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <line x1="9" y1="4" x2="9" y2="20" />
-              </svg>
-            </button>
-          </div>
 
           <nav
             className="sidebar-nav"

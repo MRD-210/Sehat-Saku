@@ -183,8 +183,7 @@ export default function DashboardPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [nowClock, setNowClock] = useState(() => new Date());
 
-  // Sidebar & menu profil
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Menu profil
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [hoveredMenuItem, setHoveredMenuItem] = useState(null);
 
@@ -2287,14 +2286,6 @@ export default function DashboardPage() {
       ? "Personal health record managed by you."
       : "Catatan ini adalah catatan pribadi yang Anda masukkan sendiri.";
 
-  const sidebarToggleHint = sidebarCollapsed
-    ? isEn
-      ? "Expand sidebar"
-      : "Buka sidebar"
-    : isEn
-    ? "Collapse sidebar"
-    : "Tutup sidebar";
-
   const mobileBarItems = [
     { key: "home", label: isEn ? "Home" : "Beranda" },
     { key: "history", label: isEn ? "History" : "Riwayat" },
@@ -2379,9 +2370,7 @@ export default function DashboardPage() {
           isEn={isEn}
           navItems={navItems}
           activeSection={activeSection}
-          sidebarCollapsed={sidebarCollapsed}
-          sidebarToggleHint={sidebarToggleHint}
-          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          sidebarCollapsed={false}
           onSelectSection={handleSelectSection}
           profileMenuOpen={profileMenuOpen}
           onToggleProfileMenu={() => setProfileMenuOpen((prev) => !prev)}
