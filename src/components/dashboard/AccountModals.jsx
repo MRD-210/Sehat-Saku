@@ -131,11 +131,13 @@ export default function AccountModals({
   popupHover,
   emailModalOpen,
   onCloseEmailModal,
+  onOpenEmailModal,
   emailInputValue,
   onChangeEmailInput,
   onSubmitEmailModal,
   passwordModalOpen,
   onClosePasswordModal,
+  onOpenPasswordModal,
   newPassword,
   onChangeNewPassword,
   confirmPassword,
@@ -143,6 +145,8 @@ export default function AccountModals({
   onSubmitPasswordModal,
   passwordPopupOpen,
   onClosePasswordPopup,
+  onBackFromPasswordPopup,
+  onOpenForgotPassword,
   pendingSecurityAction,
   passwordPopupError,
   confirmPasswordInput,
@@ -184,6 +188,22 @@ export default function AccountModals({
     if (!file) return;
     onAvatarUpload?.(e);
     e.target.value = "";
+  }
+
+  function handleBackToPreviousPopup() {
+    if (typeof onBackFromPasswordPopup === "function") {
+      onBackFromPasswordPopup();
+      return;
+    }
+
+    const actionType = pendingSecurityAction?.type;
+    onClosePasswordPopup?.();
+
+    if (actionType === "email") {
+      onOpenEmailModal?.();
+    } else if (actionType === "password") {
+      onOpenPasswordModal?.();
+    }
   }
 
   return (
@@ -373,7 +393,7 @@ export default function AccountModals({
           aria-modal="true"
           aria-labelledby="confirmPasswordModalTitle"
           data-custom-blurred="1"
-          onClick={onClosePasswordPopup}
+          onClick={handleBackToPreviousPopup}
           style={{ ...modalBackdropStyle, zIndex: 140 }}
         >
           <div
@@ -452,7 +472,56 @@ export default function AccountModals({
                   isEn={isEn}
                 />
               </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "14px",
+                  gap: "8px",
+                }}
+              >
+                {typeof onOpenForgotPassword === "function" ? (
+                  <button
+                    type="button"
+                    onClick={onOpenForgotPassword}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      padding: 0,
+                      color: "var(--accent)",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {isEn ? "Forgot password?" : "Lupa kata sandi?"}
+                  </button>
+                ) : (
+                  <a
+                    href="/forgot-password"
+                    style={{
+                      color: "var(--accent)",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      textDecoration: "none",
+                    }}
+                  >
+                    {isEn ? "Forgot password?" : "Lupa kata sandi?"}
+                  </a>
+                )}
+              </div>
+
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                <button
+                  type="button"
+                  disabled={savingAccount}
+                  onClick={handleBackToPreviousPopup}
+                  className="btn btn-secondary"
+                >
+                  {isEn ? "Back" : "Kembali"}
+                </button>
                 <button type="submit" disabled={savingAccount} className="btn btn-primary">
                   {savingAccount
                     ? isEn

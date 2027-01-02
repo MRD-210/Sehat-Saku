@@ -965,9 +965,6 @@ export default function DashboardPage() {
         return;
       }
 
-      // getSession() reads the locally stored session. getUser() asks
-      // Supabase Auth for the current server-side user record, which is
-      // important after an email change has been confirmed.
       const { data: freshUserData, error: freshUserError } = await supabase.auth.getUser();
       if (!active) return;
       const currentAuthUser = freshUserData?.user || sessionUser;
@@ -1188,7 +1185,7 @@ export default function DashboardPage() {
 
   function handleOpenEmailModal() {
     setAccountMessage("");
-    setEmailInputValue(editEmail || user?.email || "");
+    setEmailInputValue(emailInputValue || editEmail || user?.email || "");
     setEmailModalOpen(true);
   }
 
@@ -1210,8 +1207,6 @@ export default function DashboardPage() {
 
   function handleOpenPasswordModal() {
     setAccountMessage("");
-    setNewPassword("");
-    setConfirmPassword("");
     setPasswordModalOpen(true);
   }
 
@@ -1238,6 +1233,22 @@ export default function DashboardPage() {
     setConfirmPasswordInput("");
     setPasswordPopupError("");
     setPasswordPopupOpen(true);
+  }
+
+  function handleBackFromPasswordPopup() {
+    const actionType = pendingSecurityAction?.type;
+    setPasswordPopupOpen(false);
+    setPasswordPopupError("");
+    setConfirmPasswordInput("");
+
+    if (actionType === "email") {
+      if (pendingSecurityAction?.email) {
+        setEmailInputValue(pendingSecurityAction.email);
+      }
+      setEmailModalOpen(true);
+    } else if (actionType === "password") {
+      setPasswordModalOpen(true);
+    }
   }
 
   async function handleConfirmPasswordPopupSubmit(e) {
@@ -1281,8 +1292,6 @@ export default function DashboardPage() {
         return;
       }
 
-      // The current Auth email must remain unchanged in the UI until
-      // Supabase completes the email-confirmation flow.
       localStorage.setItem(`ss-pending-email-${user.id}`, targetEmail);
       setPendingVerificationEmail(targetEmail);
       setPasswordPopupOpen(false);
@@ -2248,11 +2257,13 @@ export default function DashboardPage() {
         popupHover={popupHover}
         emailModalOpen={emailModalOpen}
         onCloseEmailModal={() => setEmailModalOpen(false)}
+        onOpenEmailModal={handleOpenEmailModal}
         emailInputValue={emailInputValue}
         onChangeEmailInput={setEmailInputValue}
         onSubmitEmailModal={handleSubmitEmailModal}
         passwordModalOpen={passwordModalOpen}
         onClosePasswordModal={() => setPasswordModalOpen(false)}
+        onOpenPasswordModal={handleOpenPasswordModal}
         newPassword={newPassword}
         onChangeNewPassword={setNewPassword}
         confirmPassword={confirmPassword}
@@ -2262,7 +2273,16 @@ export default function DashboardPage() {
         onClosePasswordPopup={() => {
           setPasswordPopupOpen(false);
           setPasswordPopupError("");
+          setConfirmPasswordInput("");
           setPendingSecurityAction(null);
+        }}
+        onBackFromPasswordPopup={handleBackFromPasswordPopup}
+        onOpenForgotPassword={() => {
+          setPasswordPopupOpen(false);
+          setPasswordPopupError("");
+          setConfirmPasswordInput("");
+          setPendingSecurityAction(null);
+          router.push("/forgot-password");
         }}
         pendingSecurityAction={pendingSecurityAction}
         passwordPopupError={passwordPopupError}
