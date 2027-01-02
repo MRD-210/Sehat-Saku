@@ -1,3 +1,4 @@
+import { pickMsg } from "../lib/i18n";
 import { supabase } from "../lib/supabase";
 
 export const BUCKET_NAME = "medical-documents";
@@ -9,13 +10,6 @@ export const ALLOWED_MIME_TYPES = [
   "image/jpeg",
   "image/png",
 ];
-
-function pickMsg(idMsg, enMsg) {
-  if (typeof window !== "undefined" && localStorage.getItem("ss-lang") === "en") {
-    return enMsg;
-  }
-  return idMsg;
-}
 
 function sanitizeFilename(name) {
   return String(name || "document")

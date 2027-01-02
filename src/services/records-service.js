@@ -1,3 +1,4 @@
+import { pickMsg } from "../lib/i18n";
 import { supabase } from "../lib/supabase";
 
 const TABLE_MAP = {
@@ -11,13 +12,6 @@ const ORDER_MAP = {
   allergies: { column: "created_at", ascending: false },
   conditions: { column: "created_at", ascending: false },
 };
-
-function pickMsg(idMsg, enMsg) {
-  if (typeof window !== "undefined" && localStorage.getItem("ss-lang") === "en") {
-    return enMsg;
-  }
-  return idMsg;
-}
 
 export async function listRecordsByType(type, userId) {
   const table = TABLE_MAP[type];

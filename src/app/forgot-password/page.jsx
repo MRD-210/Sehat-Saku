@@ -7,8 +7,6 @@ import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import OtpBoxes from "../../components/OtpBoxes";
 
 const RESEND_COOLDOWN_SECONDS = 60;
-const UNREGISTERED_EMAIL_MESSAGE = "Email belum terdaftar di Sehat Saku";
-
 function EyeToggleIcon({ visible }) {
   if (visible) {
     return (
@@ -130,20 +128,6 @@ export default function ForgotPasswordPage() {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  async function verifyEmailRegistered(cleanedEmail) {
-    const res = await fetch("/api/auth/check-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: cleanedEmail }),
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data?.error || "Gagal memeriksa status email.");
-    }
-    return Boolean(data?.exists);
-  }
-
   async function handleSendOtp(e) {
     e.preventDefault();
     if (!isSupabaseConfigured || !supabase) {
@@ -161,19 +145,7 @@ export default function ForgotPasswordPage() {
     setErrorMsg("");
     setSuccessMsg("");
 
-    try {
-      const isRegistered = await verifyEmailRegistered(cleanedEmail);
-      if (!isRegistered) {
-        setLoading(false);
-        setErrorMsg(UNREGISTERED_EMAIL_MESSAGE);
-        return;
-      }
-    } catch (err) {
-      setLoading(false);
-      setErrorMsg(err?.message || "Gagal memeriksa status email.");
-      return;
-    }
-
+    // Tidak memeriksa apakah email terdaftar, agar daftar akun tidak bisa ditebak.
     const { error } = await supabase.auth.resetPasswordForEmail(cleanedEmail);
     setLoading(false);
 
@@ -186,7 +158,7 @@ export default function ForgotPasswordPage() {
     setOtpCode("");
     setResendCooldown(RESEND_COOLDOWN_SECONDS);
     setStep("otp");
-    setSuccessMsg(`Kode OTP telah dikirim ke ${cleanedEmail}.`);
+    setSuccessMsg(`Jika ${cleanedEmail} terdaftar, kode OTP akan dikirim.`);
   }
 
   async function handleVerifyOtp(e) {
@@ -267,19 +239,7 @@ export default function ForgotPasswordPage() {
     setErrorMsg("");
     setSuccessMsg("");
 
-    try {
-      const isRegistered = await verifyEmailRegistered(cleanedEmail);
-      if (!isRegistered) {
-        setLoading(false);
-        setErrorMsg(UNREGISTERED_EMAIL_MESSAGE);
-        return;
-      }
-    } catch (err) {
-      setLoading(false);
-      setErrorMsg(err?.message || "Gagal memeriksa status email.");
-      return;
-    }
-
+    // Tidak memeriksa apakah email terdaftar, agar daftar akun tidak bisa ditebak.
     const { error } = await supabase.auth.resetPasswordForEmail(cleanedEmail);
     setLoading(false);
 
@@ -290,7 +250,7 @@ export default function ForgotPasswordPage() {
 
     setOtpCode("");
     setResendCooldown(RESEND_COOLDOWN_SECONDS);
-    setSuccessMsg("Kode OTP baru telah dikirim ke email Anda.");
+    setSuccessMsg("Jika email terdaftar, kode OTP baru akan dikirim.");
   }
 
   return (

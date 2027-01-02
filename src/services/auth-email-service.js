@@ -1,12 +1,6 @@
+import { pickMsg } from "../lib/i18n";
 import { supabase } from "../lib/supabase";
 import { loadAndMigrateUserProfile } from "./profile-service";
-
-function pickMsg(idMsg, enMsg) {
-  if (typeof window !== "undefined" && localStorage.getItem("ss-lang") === "en") {
-    return enMsg;
-  }
-  return idMsg;
-}
 
 export async function requestOneClickEmailChange(newEmail) {
   if (!supabase) {
