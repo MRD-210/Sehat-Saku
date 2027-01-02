@@ -3,426 +3,514 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { supabase } from "../../lib/supabase";
-import PasswordInput from "../../components/PasswordInput";
+import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import OtpBoxes from "../../components/OtpBoxes";
+
+const RESEND_COOLDOWN_SECONDS = 60;
+const UNREGISTERED_EMAIL_MESSAGE = "Email belum terdaftar di Sehat Saku";
+
+function EyeToggleIcon({ visible }) {
+  if (visible) {
+    return (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+        <path d="m2 2 20 20" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function PasswordInputWithToggle({
+  id,
+  required,
+  minLength,
+  value,
+  onChange,
+  disabled,
+  placeholder,
+}) {
+  const [visible, setVisible] = useState(false);
+  const label = visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi";
+
+  return (
+    <div style={{ position: "relative", width: "100%" }}>
+      <input
+        id={id}
+        type={visible ? "text" : "password"}
+        required={required}
+        minLength={minLength}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        placeholder={placeholder}
+        className="control"
+        style={{ width: "100%", paddingRight: "44px" }}
+      />
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setVisible((prev) => !prev)}
+        aria-pressed={visible}
+        aria-label={label}
+        title={label}
+        style={{
+          position: "absolute",
+          right: "8px",
+          top: "50%",
+          transform: "translateY(-50%)",
+          zIndex: 2,
+          width: "32px",
+          height: "32px",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          border: "none",
+          borderRadius: "6px",
+          backgroundColor: "transparent",
+          color: "var(--ink, #0f172a)",
+          opacity: 0.78,
+          cursor: disabled ? "not-allowed" : "pointer",
+        }}
+      >
+        <EyeToggleIcon visible={visible} />
+      </button>
+    </div>
+  );
+}
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
-  const [step, setStep] = useState("email"); // "email" | "otp" | "password"
+
+  // Tahap: "email" | "otp" | "password"
+  const [step, setStep] = useState("email");
   const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
-  const [password, setPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [cooldown, setCooldown] = useState(0);
+
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const [lang, setLang] = useState("id");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem("ss-lang") || "id";
-    setLang(saved);
-    document.documentElement.lang = saved;
-    const onLang = (e) => {
-      const next = e?.detail || localStorage.getItem("ss-lang") || "id";
-      setLang(next);
-      document.documentElement.lang = next;
-    };
-    window.addEventListener("ss-lang-change", onLang);
-    window.addEventListener("storage", onLang);
-    return () => {
-      window.removeEventListener("ss-lang-change", onLang);
-      window.removeEventListener("storage", onLang);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
+    if (resendCooldown <= 0) return;
     const timer = setInterval(() => {
-      setCooldown((c) => (c > 0 ? c - 1 : 0));
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [cooldown]);
+  }, [resendCooldown]);
 
-  const isEn = lang === "en";
+  async function verifyEmailRegistered(cleanedEmail) {
+    const res = await fetch("/api/auth/check-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: cleanedEmail }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || "Gagal memeriksa status email.");
+    }
+    return Boolean(data?.exists);
+  }
 
   async function handleSendOtp(e) {
-    e?.preventDefault();
-    setError("");
-    setMessage("");
+    e.preventDefault();
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMsg("Konfigurasi sistem belum siap.");
+      return;
+    }
 
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || !trimmedEmail.includes("@")) {
-      setError(
-        isEn
-          ? "Please enter a valid email address."
-          : "Silakan masukkan alamat email yang valid."
-      );
+    const cleanedEmail = email.trim().toLowerCase();
+    if (!cleanedEmail) {
+      setErrorMsg("Masukkan alamat email akun Anda.");
       return;
     }
 
     setLoading(true);
-    try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-        trimmedEmail
-      );
+    setErrorMsg("");
+    setSuccessMsg("");
 
-      if (resetError) {
-        setError(
-          resetError.message ||
-            (isEn
-              ? "Failed to send OTP code. Please check your email."
-              : "Gagal mengirim kode OTP. Periksa kembali email Anda.")
-        );
+    try {
+      const isRegistered = await verifyEmailRegistered(cleanedEmail);
+      if (!isRegistered) {
+        setLoading(false);
+        setErrorMsg(UNREGISTERED_EMAIL_MESSAGE);
         return;
       }
-
-      setEmail(trimmedEmail);
-      setOtp("");
-      setStep("otp");
-      setCooldown(30);
-      setMessage(
-        isEn
-          ? `A 6-digit OTP code has been sent to ${trimmedEmail}. Please check your inbox (check spam).`
-          : `Kode OTP 6 digit telah dikirim ke ${trimmedEmail}. Silakan cek kotak masuk Anda (cek di spam).`
-      );
     } catch (err) {
-      setError(
-        err?.message ||
-          (isEn
-            ? "An error occurred while sending the OTP code."
-            : "Terjadi kesalahan saat mengirim kode OTP.")
-      );
-    } finally {
       setLoading(false);
+      setErrorMsg(err?.message || "Gagal memeriksa status email.");
+      return;
     }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanedEmail);
+    setLoading(false);
+
+    if (error) {
+      setErrorMsg(error.message || "Gagal mengirim kode OTP. Coba lagi.");
+      return;
+    }
+
+    setEmail(cleanedEmail);
+    setOtpCode("");
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    setStep("otp");
+    setSuccessMsg(`Kode OTP telah dikirim ke ${cleanedEmail}.`);
   }
 
   async function handleVerifyOtp(e) {
     e.preventDefault();
-    setError("");
-    setMessage("");
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMsg("Konfigurasi sistem belum siap.");
+      return;
+    }
 
-    const cleanOtp = otp.replace(/\D/g, "").slice(0, 6);
-    if (cleanOtp.length !== 6) {
-      setError(
-        isEn
-          ? "OTP code must be exactly 6 digits."
-          : "Kode OTP harus terdiri dari 6 digit angka."
-      );
+    const cleanedToken = otpCode.replace(/\D/g, "");
+    if (cleanedToken.length < 6) {
+      setErrorMsg("Masukkan 6 digit kode OTP secara lengkap.");
       return;
     }
 
     setLoading(true);
-    try {
-      const { error: verifyError } = await supabase.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: cleanOtp,
-        type: "recovery",
-      });
+    setErrorMsg("");
+    setSuccessMsg("");
 
-      if (verifyError) {
-        setError(
-          isEn
-            ? "Invalid or expired OTP code. Please try again or request a new code."
-            : "Kode OTP tidak valid atau sudah kedaluwarsa. Coba lagi atau kirim ulang kode."
-        );
-        return;
-      }
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: cleanedToken,
+      type: "recovery",
+    });
 
-      setStep("password");
-      setMessage(
-        isEn
-          ? "OTP verified. Please enter your new password."
-          : "OTP terverifikasi. Silakan masukkan kata sandi baru Anda."
-      );
-    } catch (err) {
-      setError(
-        err?.message ||
-          (isEn
-            ? "Failed to verify OTP code."
-            : "Gagal memverifikasi kode OTP.")
-      );
-    } finally {
-      setLoading(false);
+    setLoading(false);
+
+    if (error) {
+      setErrorMsg(error.message || "Kode OTP salah atau sudah kedaluwarsa.");
+      return;
     }
+
+    setResendCooldown(0);
+    setStep("password");
+    setSuccessMsg("Kode OTP terverifikasi. Silakan buat kata sandi baru.");
   }
 
   async function handleUpdatePassword(e) {
     e.preventDefault();
-    setError("");
-    setMessage("");
-
-    if (password.length < 8) {
-      setError(
-        isEn
-          ? "New password must be at least 8 characters."
-          : "Kata sandi baru minimal 8 karakter."
-      );
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMsg("Konfigurasi sistem belum siap.");
       return;
     }
 
-    if (password !== confirmPassword) {
-      setError(
-        isEn
-          ? "New password confirmation does not match."
-          : "Konfirmasi kata sandi baru tidak sama."
-      );
+    if (newPassword.length < 8) {
+      setErrorMsg("Kata sandi minimal 8 karakter.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setErrorMsg("Konfirmasi kata sandi tidak cocok.");
       return;
     }
 
     setLoading(true);
-    try {
-      const { error: updateError } = await supabase.auth.updateUser({
-        password,
-      });
+    setErrorMsg("");
+    setSuccessMsg("");
 
-      if (updateError) {
-        setError(
-          updateError.message ||
-            (isEn
-              ? "Failed to update password."
-              : "Gagal memperbarui kata sandi.")
-        );
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setLoading(false);
+
+    if (error) {
+      setErrorMsg(error.message || "Gagal memperbarui kata sandi.");
+      return;
+    }
+
+    setSuccessMsg("Kata sandi berhasil diperbarui. Mengarahkan ke halaman masuk...");
+    setTimeout(() => {
+      router.replace("/login");
+    }, 1200);
+  }
+
+  async function handleResendOtp() {
+    if (!isSupabaseConfigured || !supabase || !email.trim() || resendCooldown > 0) return;
+    const cleanedEmail = email.trim().toLowerCase();
+
+    setLoading(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    try {
+      const isRegistered = await verifyEmailRegistered(cleanedEmail);
+      if (!isRegistered) {
+        setLoading(false);
+        setErrorMsg(UNREGISTERED_EMAIL_MESSAGE);
         return;
       }
-
-      setPassword("");
-      setConfirmPassword("");
-      setMessage(
-        isEn
-          ? "Password updated successfully. Redirecting to sign in..."
-          : "Kata sandi berhasil diperbarui. Mengalihkan ke halaman masuk..."
-      );
-
-      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-
-      setTimeout(() => {
-        router.replace("/login");
-        router.refresh();
-      }, 1200);
     } catch (err) {
-      setError(
-        err?.message ||
-          (isEn ? "Failed to update password." : "Gagal memperbarui kata sandi.")
-      );
-    } finally {
       setLoading(false);
+      setErrorMsg(err?.message || "Gagal memeriksa status email.");
+      return;
     }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanedEmail);
+    setLoading(false);
+
+    if (error) {
+      setErrorMsg(error.message || "Gagal mengirim ulang kode OTP.");
+      return;
+    }
+
+    setOtpCode("");
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    setSuccessMsg("Kode OTP baru telah dikirim ke email Anda.");
   }
 
   return (
-    <div className="panel auth-card">
-      <div className="auth-head-row">
-        <span className="eyebrow" style={{ marginBottom: 0 }}>
-          {isEn ? "Account Recovery" : "Pemulihan Akun"}
-        </span>
-        <span className="badge">Sehat Saku</span>
-      </div>
+    <main
+      className="auth-shell"
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "flex-start",
+        padding: "20px 16px",
+        minHeight: "auto",
+      }}
+    >
+      <div
+        className="panel auth-card"
+        style={{
+          width: "100%",
+          maxWidth: "420px",
+          margin: "0 auto",
+        }}
+      >
+        <h1 className="title-lg" style={{ marginBottom: "6px" }}>
+          {step === "email" && "Lupa Kata Sandi"}
+          {step === "otp" && "Verifikasi Kode OTP"}
+          {step === "password" && "Buat Kata Sandi Baru"}
+        </h1>
+        <p className="muted" style={{ marginTop: 0, marginBottom: "18px" }}>
+          {step === "email" &&
+            "Masukkan email akun Anda untuk menerima kode OTP 6 digit."}
+          {step === "otp" &&
+            `Masukkan kode OTP 6 digit yang dikirim ke ${email}.`}
+          {step === "password" &&
+            "Masukkan kata sandi baru untuk akun Sehat Saku Anda."}
+        </p>
 
-      <h1 className="title-lg" style={{ marginTop: 12, marginBottom: 6 }}>
-        {step === "email"
-          ? isEn
-            ? "Forgot Password"
-            : "Lupa Kata Sandi"
-          : step === "otp"
-          ? isEn
-            ? "Enter 6-Digit OTP"
-            : "Masukkan OTP 6 Digit"
-          : isEn
-          ? "Reset Password"
-          : "Atur Ulang Kata Sandi"}
-      </h1>
-
-      <p className="muted" style={{ marginBottom: 20 }}>
-        {step === "email"
-          ? isEn
-            ? "Enter your account email. We will send a 6-digit OTP code to reset your password."
-            : "Masukkan email akun Anda. Kami akan mengirim kode OTP 6 digit untuk mengatur ulang kata sandi."
-          : step === "otp"
-          ? isEn
-            ? `Enter the 6-digit code sent to ${email} (check spam).`
-            : `Masukkan 6 digit kode yang dikirim ke ${email} (cek di spam).`
-          : isEn
-          ? "Enter a new password for your Sehat Saku account."
-          : "Masukkan kata sandi baru untuk akun Sehat Saku Anda."}
-      </p>
-
-      {error && <div className="alert alert-error">{error}</div>}
-      {message && <div className="alert alert-info">{message}</div>}
-
-      {step === "email" && (
-        <form onSubmit={handleSendOtp}>
-          <div className="field">
-            <label htmlFor="forgotEmail">{isEn ? "Email" : "Email"}</label>
-            <input
-              id="forgotEmail"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="control"
-              placeholder={isEn ? "name@email.com" : "nama@email.com"}
-              disabled={loading}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: "100%" }}
-            disabled={loading}
+        {errorMsg && (
+          <div
+            role="alert"
+            style={{
+              padding: "10px 12px",
+              borderRadius: "8px",
+              marginBottom: "14px",
+              fontSize: "13px",
+              background: "rgba(239, 68, 68, 0.1)",
+              color: "#b91c1c",
+              border: "1px solid rgba(239, 68, 68, 0.25)",
+            }}
           >
-            {loading
-              ? isEn
-                ? "Sending..."
-                : "Mengirim..."
-              : isEn
-              ? "Send 6-Digit OTP"
-              : "Kirim Kode OTP 6 Digit"}
-          </button>
-        </form>
-      )}
+            {errorMsg}
+          </div>
+        )}
 
-      {step === "otp" && (
-        <form onSubmit={handleVerifyOtp}>
-          <div className="field">
-            <label htmlFor="forgotOtp">
-              {isEn ? "OTP Code (6 digits)" : "Kode OTP (6 digit)"}
-            </label>
-            <input
-              id="forgotOtp"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              required
-              autoFocus
-              autoComplete="one-time-code"
-              value={otp}
-              onChange={(e) =>
-                setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
-              }
-              className="control"
-              placeholder="000000"
+        {successMsg && (
+          <div
+            style={{
+              padding: "10px 12px",
+              borderRadius: "8px",
+              marginBottom: "14px",
+              fontSize: "13px",
+              background: "rgba(16, 185, 129, 0.1)",
+              color: "#047857",
+              border: "1px solid rgba(16, 185, 129, 0.25)",
+            }}
+          >
+            {successMsg}
+          </div>
+        )}
+
+        {step === "email" && (
+          <form onSubmit={handleSendOtp}>
+            <div className="field">
+              <label htmlFor="resetEmail">Email</label>
+              <input
+                id="resetEmail"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="control"
+                placeholder="nama@email.com"
+                disabled={loading}
+              />
+            </div>
+
+            <button
+              type="submit"
               disabled={loading}
+              className="btn btn-primary"
+              style={{ width: "100%", marginTop: "8px" }}
+            >
+              {loading ? "Mengirim..." : "Kirim Kode OTP"}
+            </button>
+          </form>
+        )}
+
+        {step === "otp" && (
+          <form onSubmit={handleVerifyOtp}>
+            <div className="field" style={{ marginBottom: "18px" }}>
+              <label
+                style={{
+                  display: "block",
+                  textAlign: "center",
+                  marginBottom: "12px",
+                }}
+              >
+                Kode OTP
+              </label>
+              <OtpBoxes
+                length={6}
+                value={otpCode}
+                onChange={setOtpCode}
+                disabled={loading}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || otpCode.length < 6}
+              className="btn btn-primary"
+              style={{ width: "100%" }}
+            >
+              {loading ? "Memverifikasi..." : "Verifikasi Kode"}
+            </button>
+
+            <div
               style={{
-                letterSpacing: "0.35em",
-                fontSize: "20px",
-                fontWeight: 700,
-                textAlign: "center",
-              }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: "100%", marginBottom: 10 }}
-            disabled={loading || otp.length !== 6}
-          >
-            {loading
-              ? isEn
-                ? "Verifying..."
-                : "Memverifikasi..."
-              : isEn
-              ? "Verify OTP"
-              : "Verifikasi OTP"}
-          </button>
-
-          <div style={{ display: "flex", gap: "8px" }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ flex: 1 }}
-              disabled={loading || cooldown > 0}
-              onClick={handleSendOtp}
-            >
-              {cooldown > 0
-                ? isEn
-                  ? `Resend (${cooldown}s)`
-                  : `Kirim ulang (${cooldown}d)`
-                : isEn
-                ? "Resend OTP"
-                : "Kirim ulang OTP"}
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ flex: 1 }}
-              disabled={loading}
-              onClick={() => {
-                setStep("email");
-                setOtp("");
-                setError("");
-                setMessage("");
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginTop: "14px",
+                fontSize: "13px",
               }}
             >
-              {isEn ? "Change email" : "Ganti email"}
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("email");
+                  setOtpCode("");
+                  setResendCooldown(0);
+                  setErrorMsg("");
+                  setSuccessMsg("");
+                }}
+                disabled={loading}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  color: "inherit",
+                  textDecoration: "underline",
+                }}
+              >
+                Ganti email
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={loading || resendCooldown > 0}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: loading || resendCooldown > 0 ? "not-allowed" : "pointer",
+                  color: "inherit",
+                  opacity: resendCooldown > 0 ? 0.6 : 1,
+                  textDecoration: resendCooldown > 0 ? "none" : "underline",
+                }}
+              >
+                {resendCooldown > 0
+                  ? `Kirim ulang OTP (${resendCooldown}s)`
+                  : "Kirim ulang OTP"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === "password" && (
+          <form onSubmit={handleUpdatePassword}>
+            <div className="field">
+              <label htmlFor="newPass">Kata sandi baru</label>
+              <PasswordInputWithToggle
+                id="newPass"
+                required
+                minLength={8}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                disabled={loading}
+                placeholder="Minimal 8 karakter"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="confirmPass">Konfirmasi kata sandi baru</label>
+              <PasswordInputWithToggle
+                id="confirmPass"
+                required
+                minLength={8}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                disabled={loading}
+                placeholder="Ulangi kata sandi baru"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-primary"
+              style={{ width: "100%", marginTop: "8px" }}
+            >
+              {loading ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
             </button>
-          </div>
-        </form>
-      )}
+          </form>
+        )}
 
-      {step === "password" && (
-        <form onSubmit={handleUpdatePassword}>
-          <div className="field">
-            <label htmlFor="resetPassword">
-              {isEn ? "New password" : "Kata sandi baru"}
-            </label>
-            <PasswordInput
-              id="resetPassword"
-              name="password"
-              required
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={isEn ? "At least 8 characters" : "Minimal 8 karakter"}
-              disabled={loading}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="resetConfirmPassword">
-              {isEn ? "Confirm new password" : "Konfirmasi kata sandi baru"}
-            </label>
-            <PasswordInput
-              id="resetConfirmPassword"
-              name="confirmPassword"
-              required
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder={isEn ? "Repeat new password" : "Ulangi kata sandi baru"}
-              disabled={loading}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: "100%" }}
-            disabled={loading}
-          >
-            {loading
-              ? isEn
-                ? "Saving..."
-                : "Menyimpan..."
-              : isEn
-              ? "Save New Password"
-              : "Simpan Kata Sandi Baru"}
-          </button>
-        </form>
-      )}
-
-      <p className="muted" style={{ marginTop: 16, textAlign: "center" }}>
-        {isEn ? "Remembered your password?" : "Sudah ingat kata sandi?"}{" "}
-        <Link href="/login">
-          {isEn ? "Back to Sign In" : "Kembali ke Masuk"}
-        </Link>
-      </p>
-    </div>
+        <div style={{ marginTop: "16px", textAlign: "center", fontSize: "13px" }}>
+          <Link href="/login">Kembali ke halaman masuk</Link>
+        </div>
+      </div>
+    </main>
   );
 }

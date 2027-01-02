@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { formatEmergencyBirthSummary } from "../../services/profile-service";
+import OtpBoxes from "../OtpBoxes";
+
+const RESEND_COOLDOWN_SECONDS = 60;
 
 function OutlineUserIcon({ size = 24 }) {
   return (
@@ -32,7 +36,7 @@ function EyeToggleIcon({ visible }) {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -52,7 +56,7 @@ function EyeToggleIcon({ visible }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -67,6 +71,8 @@ function PasswordFieldWithToggle({
   id,
   required,
   autoFocus,
+  disabled,
+  minLength,
   value,
   onChange,
   placeholder,
@@ -82,29 +88,33 @@ function PasswordFieldWithToggle({
     : "Tampilkan kata sandi";
 
   return (
-    <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+    <div style={{ position: "relative", width: "100%" }}>
       <input
         id={id}
         type={visible ? "text" : "password"}
         required={required}
         autoFocus={autoFocus}
+        disabled={disabled}
+        minLength={minLength}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
         className="control"
-        style={{ paddingRight: "42px" }}
+        style={{ width: "100%", paddingRight: "44px" }}
       />
       <button
         type="button"
+        disabled={disabled}
         onClick={() => setVisible((prev) => !prev)}
         aria-pressed={visible}
         aria-label={label}
         title={label}
         style={{
           position: "absolute",
-          right: "6px",
+          right: "8px",
           top: "50%",
           transform: "translateY(-50%)",
+          zIndex: 2,
           width: "32px",
           height: "32px",
           display: "inline-flex",
@@ -112,9 +122,10 @@ function PasswordFieldWithToggle({
           justifyContent: "center",
           border: "none",
           borderRadius: "6px",
-          background: "transparent",
-          color: "var(--muted)",
-          cursor: "pointer",
+          backgroundColor: "transparent",
+          color: "var(--ink, #0f172a)",
+          opacity: 0.78,
+          cursor: disabled ? "not-allowed" : "pointer",
         }}
       >
         <EyeToggleIcon visible={visible} />
@@ -182,6 +193,191 @@ export default function AccountModals({
   const handleBirthDateChange = onChangeDateOfBirth || onChangeBirthDate;
   const handleBirthDateSave = onSaveDateOfBirth || onSaveBirthDate;
   const birthSummary = formatEmergencyBirthSummary(effectiveBirthDate, isEn);
+
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotStep, setForgotStep] = useState("email");
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotOtp, setForgotOtp] = useState("");
+  const [forgotNewPassword, setForgotNewPassword] = useState("");
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState("");
+  const [forgotCooldown, setForgotCooldown] = useState(0);
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [forgotError, setForgotError] = useState("");
+  const [forgotSuccess, setForgotSuccess] = useState("");
+
+  useEffect(() => {
+    if (!forgotOpen || forgotCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setForgotCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [forgotOpen, forgotCooldown]);
+
+  function openForgotPopup() {
+    setForgotEmail((userEmail || "").trim().toLowerCase());
+    setForgotOtp("");
+    setForgotNewPassword("");
+    setForgotConfirmPassword("");
+    setForgotError("");
+    setForgotSuccess("");
+    setForgotCooldown(0);
+    setForgotStep("email");
+    setForgotOpen(true);
+    onOpenForgotPassword?.();
+  }
+
+  function closeForgotPopup() {
+    setForgotOpen(false);
+    setForgotBusy(false);
+    setForgotCooldown(0);
+    setForgotError("");
+    setForgotSuccess("");
+  }
+
+  async function handleForgotSendOtp(e) {
+    e.preventDefault();
+    if (!isSupabaseConfigured || !supabase) {
+      setForgotError(isEn ? "System configuration is not ready." : "Konfigurasi sistem belum siap.");
+      return;
+    }
+
+    const cleaned = forgotEmail.trim().toLowerCase();
+    if (!cleaned) {
+      setForgotError(isEn ? "Enter your account email." : "Masukkan alamat email akun Anda.");
+      return;
+    }
+
+    setForgotBusy(true);
+    setForgotError("");
+    setForgotSuccess("");
+
+    const { error } = await supabase.auth.resetPasswordForEmail(cleaned);
+    setForgotBusy(false);
+
+    if (error) {
+      setForgotError(
+        error.message || (isEn ? "Failed to send OTP." : "Gagal mengirim kode OTP. Coba lagi.")
+      );
+      return;
+    }
+
+    setForgotEmail(cleaned);
+    setForgotOtp("");
+    setForgotCooldown(RESEND_COOLDOWN_SECONDS);
+    setForgotStep("otp");
+    setForgotSuccess(
+      isEn ? `OTP code sent to ${cleaned}.` : `Kode OTP telah dikirim ke ${cleaned}.`
+    );
+  }
+
+  async function handleForgotResendOtp() {
+    if (!isSupabaseConfigured || !supabase || !forgotEmail.trim() || forgotCooldown > 0) return;
+    setForgotBusy(true);
+    setForgotError("");
+    setForgotSuccess("");
+
+    const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail.trim().toLowerCase());
+    setForgotBusy(false);
+
+    if (error) {
+      setForgotError(
+        error.message || (isEn ? "Failed to resend OTP." : "Gagal mengirim ulang kode OTP.")
+      );
+      return;
+    }
+
+    setForgotOtp("");
+    setForgotCooldown(RESEND_COOLDOWN_SECONDS);
+    setForgotSuccess(
+      isEn ? "A new OTP code has been sent." : "Kode OTP baru telah dikirim ke email Anda."
+    );
+  }
+
+  async function handleForgotVerifyOtp(e) {
+    e.preventDefault();
+    if (!isSupabaseConfigured || !supabase) {
+      setForgotError(isEn ? "System configuration is not ready." : "Konfigurasi sistem belum siap.");
+      return;
+    }
+
+    const cleanedToken = forgotOtp.replace(/\D/g, "");
+    if (cleanedToken.length < 6) {
+      setForgotError(
+        isEn ? "Enter all 6 OTP digits." : "Masukkan 6 digit kode OTP secara lengkap."
+      );
+      return;
+    }
+
+    setForgotBusy(true);
+    setForgotError("");
+    setForgotSuccess("");
+
+    const { error } = await supabase.auth.verifyOtp({
+      email: forgotEmail.trim().toLowerCase(),
+      token: cleanedToken,
+      type: "recovery",
+    });
+
+    setForgotBusy(false);
+
+    if (error) {
+      setForgotError(
+        error.message || (isEn ? "Invalid or expired OTP." : "Kode OTP salah atau sudah kedaluwarsa.")
+      );
+      return;
+    }
+
+    setForgotCooldown(0);
+    setForgotStep("password");
+    setForgotSuccess(
+      isEn
+        ? "OTP verified. Enter your new password."
+        : "Kode OTP terverifikasi. Silakan buat kata sandi baru."
+    );
+  }
+
+  async function handleForgotUpdatePassword(e) {
+    e.preventDefault();
+    if (!isSupabaseConfigured || !supabase) {
+      setForgotError(isEn ? "System configuration is not ready." : "Konfigurasi sistem belum siap.");
+      return;
+    }
+
+    if (forgotNewPassword.length < 8) {
+      setForgotError(
+        isEn ? "Password must be at least 8 characters." : "Kata sandi minimal 8 karakter."
+      );
+      return;
+    }
+
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setForgotError(
+        isEn ? "Password confirmation does not match." : "Konfirmasi kata sandi tidak cocok."
+      );
+      return;
+    }
+
+    setForgotBusy(true);
+    setForgotError("");
+    setForgotSuccess("");
+
+    const { error } = await supabase.auth.updateUser({ password: forgotNewPassword });
+    setForgotBusy(false);
+
+    if (error) {
+      setForgotError(
+        error.message || (isEn ? "Failed to update password." : "Gagal memperbarui kata sandi.")
+      );
+      return;
+    }
+
+    setForgotSuccess(
+      isEn ? "Password updated successfully." : "Kata sandi berhasil diperbarui."
+    );
+    setTimeout(() => {
+      closeForgotPopup();
+    }, 900);
+  }
 
   function handleFileChange(e) {
     const file = e.target.files?.[0];
@@ -482,35 +678,21 @@ export default function AccountModals({
                   gap: "8px",
                 }}
               >
-                {typeof onOpenForgotPassword === "function" ? (
-                  <button
-                    type="button"
-                    onClick={onOpenForgotPassword}
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      padding: 0,
-                      color: "var(--accent)",
-                      fontSize: "12.5px",
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {isEn ? "Forgot password?" : "Lupa kata sandi?"}
-                  </button>
-                ) : (
-                  <a
-                    href="/forgot-password"
-                    style={{
-                      color: "var(--accent)",
-                      fontSize: "12.5px",
-                      fontWeight: 600,
-                      textDecoration: "none",
-                    }}
-                  >
-                    {isEn ? "Forgot password?" : "Lupa kata sandi?"}
-                  </a>
-                )}
+                <button
+                  type="button"
+                  onClick={openForgotPopup}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    padding: 0,
+                    color: "var(--accent)",
+                    fontSize: "12.5px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  {isEn ? "Forgot password?" : "Lupa kata sandi?"}
+                </button>
               </div>
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
@@ -533,6 +715,282 @@ export default function AccountModals({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {forgotOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="forgotPasswordPopupTitle"
+          data-custom-blurred="1"
+          onClick={closeForgotPopup}
+          style={{ ...modalBackdropStyle, zIndex: 150 }}
+        >
+          <div
+            className="panel"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "420px",
+              margin: 0,
+              backgroundColor: popupSurface,
+              border: `1px solid ${popupBorder}`,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "8px",
+              }}
+            >
+              <h2 id="forgotPasswordPopupTitle" className="title-md" style={{ margin: 0 }}>
+                {forgotStep === "email" && (isEn ? "Forgot Password" : "Lupa Kata Sandi")}
+                {forgotStep === "otp" && (isEn ? "Verify OTP Code" : "Verifikasi Kode OTP")}
+                {forgotStep === "password" && (isEn ? "Set New Password" : "Buat Kata Sandi Baru")}
+              </h2>
+              <button
+                type="button"
+                aria-label={isEn ? "Close" : "Tutup"}
+                onClick={closeForgotPopup}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--ink)",
+                  fontSize: "18px",
+                  lineHeight: 1,
+                  cursor: "pointer",
+                  padding: "4px 6px",
+                  borderRadius: "6px",
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="muted" style={{ marginBottom: "12px" }}>
+              {forgotStep === "email" &&
+                (isEn
+                  ? "Enter your account email to receive a 6-digit OTP code."
+                  : "Masukkan email akun Anda untuk menerima kode OTP 6 digit.")}
+              {forgotStep === "otp" &&
+                (isEn
+                  ? `Enter the 6-digit OTP code sent to ${forgotEmail}.`
+                  : `Masukkan kode OTP 6 digit yang dikirim ke ${forgotEmail}.`)}
+              {forgotStep === "password" &&
+                (isEn
+                  ? "Enter your new password for Sehat Saku."
+                  : "Masukkan kata sandi baru untuk akun Sehat Saku Anda.")}
+            </p>
+
+            {forgotError && (
+              <div
+                role="alert"
+                style={{
+                  marginBottom: "10px",
+                  padding: "8px 10px",
+                  borderRadius: "8px",
+                  backgroundColor: "rgba(220, 38, 38, 0.14)",
+                  color: "#dc2626",
+                  fontSize: "12px",
+                }}
+              >
+                {forgotError}
+              </div>
+            )}
+
+            {forgotSuccess && (
+              <div
+                style={{
+                  marginBottom: "10px",
+                  padding: "8px 10px",
+                  borderRadius: "8px",
+                  backgroundColor: "rgba(16, 185, 129, 0.14)",
+                  color: "#047857",
+                  fontSize: "12px",
+                }}
+              >
+                {forgotSuccess}
+              </div>
+            )}
+
+            {forgotStep === "email" && (
+              <form onSubmit={handleForgotSendOtp}>
+                <div className="field">
+                  <label htmlFor="popupForgotEmail">{isEn ? "Email" : "Email"}</label>
+                  <input
+                    id="popupForgotEmail"
+                    type="email"
+                    required
+                    autoFocus
+                    disabled={forgotBusy}
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    className="control"
+                  />
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                  <button
+                    type="button"
+                    disabled={forgotBusy}
+                    onClick={closeForgotPopup}
+                    className="btn btn-secondary"
+                  >
+                    {isEn ? "Cancel" : "Batal"}
+                  </button>
+                  <button type="submit" disabled={forgotBusy} className="btn btn-primary">
+                    {forgotBusy
+                      ? isEn
+                        ? "Sending..."
+                        : "Mengirim..."
+                      : isEn
+                      ? "Send OTP"
+                      : "Kirim Kode OTP"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {forgotStep === "otp" && (
+              <form onSubmit={handleForgotVerifyOtp}>
+                <div className="field" style={{ marginBottom: "16px" }}>
+                  <OtpBoxes
+                    length={6}
+                    value={forgotOtp}
+                    onChange={setForgotOtp}
+                    disabled={forgotBusy}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={forgotBusy || forgotOtp.length < 6}
+                  className="btn btn-primary"
+                  style={{ width: "100%" }}
+                >
+                  {forgotBusy
+                    ? isEn
+                      ? "Verifying..."
+                      : "Memverifikasi..."
+                    : isEn
+                    ? "Verify Code"
+                    : "Verifikasi Kode"}
+                </button>
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginTop: "12px",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  <button
+                    type="button"
+                    disabled={forgotBusy}
+                    onClick={() => {
+                      setForgotStep("email");
+                      setForgotOtp("");
+                      setForgotCooldown(0);
+                      setForgotError("");
+                      setForgotSuccess("");
+                    }}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      textDecoration: "underline",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {isEn ? "Change email" : "Ganti email"}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={forgotBusy || forgotCooldown > 0}
+                    onClick={handleForgotResendOtp}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: forgotCooldown > 0 ? 0.6 : 1,
+                      textDecoration: forgotCooldown > 0 ? "none" : "underline",
+                      cursor: forgotBusy || forgotCooldown > 0 ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    {forgotCooldown > 0
+                      ? isEn
+                        ? `Resend OTP (${forgotCooldown}s)`
+                        : `Kirim ulang OTP (${forgotCooldown}s)`
+                      : isEn
+                      ? "Resend OTP"
+                      : "Kirim ulang OTP"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {forgotStep === "password" && (
+              <form onSubmit={handleForgotUpdatePassword}>
+                <div className="field">
+                  <label htmlFor="popupForgotNewPassword">
+                    {isEn ? "New Password" : "Kata Sandi Baru"}
+                  </label>
+                  <PasswordFieldWithToggle
+                    id="popupForgotNewPassword"
+                    required
+                    autoFocus
+                    minLength={8}
+                    disabled={forgotBusy}
+                    value={forgotNewPassword}
+                    onChange={(e) => setForgotNewPassword(e.target.value)}
+                    placeholder={isEn ? "At least 8 characters" : "Minimal 8 karakter"}
+                    isEn={isEn}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="popupForgotConfirmPassword">
+                    {isEn ? "Confirm New Password" : "Konfirmasi Kata Sandi Baru"}
+                  </label>
+                  <PasswordFieldWithToggle
+                    id="popupForgotConfirmPassword"
+                    required
+                    minLength={8}
+                    disabled={forgotBusy}
+                    value={forgotConfirmPassword}
+                    onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                    placeholder={isEn ? "Repeat new password" : "Ulangi kata sandi baru"}
+                    isEn={isEn}
+                  />
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                  <button
+                    type="button"
+                    disabled={forgotBusy}
+                    onClick={closeForgotPopup}
+                    className="btn btn-secondary"
+                  >
+                    {isEn ? "Cancel" : "Batal"}
+                  </button>
+                  <button type="submit" disabled={forgotBusy} className="btn btn-primary">
+                    {forgotBusy
+                      ? isEn
+                        ? "Saving..."
+                        : "Menyimpan..."
+                      : isEn
+                      ? "Save New Password"
+                      : "Simpan Kata Sandi Baru"}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
