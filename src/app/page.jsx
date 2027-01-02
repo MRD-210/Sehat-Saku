@@ -7,149 +7,144 @@ import RevealOnScroll from "../components/RevealOnScroll";
 const COPY = {
   id: {
     hero: {
-      eyebrow: "Riwayat Kesehatan Pribadi · Terpusat",
+      eyebrow: "Catatan Kesehatan Pribadi · Satu Saku",
       title: "Kelola riwayat kesehatan pribadi dalam satu saku, tanpa map fisik.",
-      lead: "Sehat Saku menyatukan catatan kunjungan, berkas, obat, dan alergi agar Anda tidak perlu lagi membawa tumpukan dokumen kertas saat pindah fasilitas kesehatan.",
+      lead: "Sehat Saku menyatukan catatan kunjungan, berkas medis, daftar obat, alergi, tanda vital, dan ringkasan darurat agar mudah dibawa saat periksa atau pindah fasilitas kesehatan.",
       ctaPrimary: "Daftar",
       ctaSecondary: "Masuk",
       pillars: [
-        { k: "Tanpa berkas fisik", v: "Arsip terpusat saat pindah fasyankes" },
-        { k: "Kontrol pemilik", v: "Izin akses & kode di tangan Anda" },
-        { k: "Batas klinis jujur", v: "Bukan alat diagnosis atau triage" },
+        { k: "Tanpa berkas fisik", v: "Arsip rapi saat pindah fasyankes" },
+        { k: "Siap saat kontrol", v: "Obat, alergi, & jadwal tersusun jelas" },
+        { k: "Ringkasan darurat", v: "Unduh atau salin kapan saja" },
       ],
     },
     specimen: {
       label: "RINGKASAN SAKU",
-      badge: "Privat",
+      badge: "Contoh",
       tabs: [
         {
           id: "identity",
           tab: "Identitas",
           meta: "RM-2026-014 · Gol. Darah O+",
-          title: "Profil Dasar & Rujukan",
-          desc: "Jaminan aktif, fasyankes utama, surat rujukan, dan kontak darurat tersimpan berdampingan.",
+          title: "Profil Dasar & Kontak Darurat",
+          desc: "Golongan darah, fasilitas kesehatan utama, dan nomor kontak darurat tersimpan berdampingan.",
           cells: [
-            { k: "Fasyankes", v: "RSUD / Klinik", s: "Rujukan aktif" },
-            { k: "Kontak darurat", v: "2 kontak", s: "Siap dibuka" },
+            { k: "Gol. Darah", v: "O+", s: "Siap dilihat" },
+            { k: "Kontak darurat", v: "2 kontak", s: "Tersimpan rapi" },
           ],
         },
         {
           id: "records",
           tab: "Riwayat",
-          meta: "Resume · Lab · Imunisasi",
+          meta: "Kunjungan · Lab · Imunisasi",
           title: "Dokumen & Daftar Obat",
-          desc: "Hasil radiologi, alergi tercatat, diagnosis/tindakan, serta unggahan PDF/JPG/PNG.",
+          desc: "Catatan pemeriksaan, hasil lab/radiologi, alergi, serta unggahan PDF, JPG, dan PNG.",
           cells: [
-            { k: "Alergi", v: "Tercatat", s: "Status & reaksi" },
-            { k: "Berkas", v: "Privat", s: "Akses per akun" },
+            { k: "Alergi", v: "Tercatat", s: "Tingkat & reaksi" },
+            { k: "Obat", v: "Terjadwal", s: "Dosis & pengingat" },
           ],
         },
         {
-          id: "consent",
-          tab: "Akses",
-          meta: "Interoperabilitas & Consent",
-          title: "Persetujuan Lintas Fasyankes",
-          desc: "Atur izin berbagi ringkasan atau kode akses sementara saat konsultasi dengan nakes.",
+          id: "summary",
+          tab: "Darurat",
+          meta: "Ringkasan Siap Pakai",
+          title: "Kartu Kesehatan Cepat",
+          desc: "Unduh file .TXT atau salin ringkasan kesehatan Anda untuk dibawa ke klinik maupun IGD.",
           cells: [
-            { k: "Ekosistem", v: "SATUSEHAT", s: "Arah selaras" },
-            { k: "Revokasi", v: "Kapan saja", s: "Kontrol penuh" },
+            { k: "Format", v: "Teks / .TXT", s: "Mudah dibaca" },
+            { k: "Tanda vital", v: "Tercatat", s: "Tensi, nadi, suhu" },
           ],
         },
       ],
     },
     sections: {
       identity: {
-        tag: "01 · IDENTITAS & INFORMASI DASAR PASIEN",
+        tag: "01 · IDENTITAS & INFORMASI DASAR",
         title: "Profil yang siap menjawab formulir awal di loket maupun IGD",
-        desc: "Satu profil terstruktur menampung nomor rekam medis, identitas dasar, golongan darah, informasi asuransi/kelayakan, rujukan, fasyankes terdaftar, dan kontak darurat.",
+        desc: "Satu profil terstruktur menampung nama lengkap, nomor telepon, golongan darah, catatan penting, serta kontak darurat yang mudah diakses saat dibutuhkan.",
         items: [
-          "Nomor rekam medis & identitas dasar",
-          "Golongan darah & catatan kelayakan/asuransi",
-          "Rujukan, fasyankes utama & kontak darurat",
+          "Nama lengkap & nomor telepon aktif",
+          "Golongan darah & catatan darurat",
+          "Nama & nomor kontak darurat",
         ],
       },
       records: {
         tag: "02 · RINGKASAN RIWAYAT & DOKUMEN MEDIS",
-        title: "Resume, hasil penunjang, dan catatan terapi dalam satu kronologi",
-        desc: "Akses cepat ke resume medis, hasil lab/radiologi, daftar obat, alergi, diagnosis/tindakan, serta imunisasi dan unggahan dokumen tanpa tercecer di obrolan.",
+        title: "Catatan kunjungan, hasil penunjang, dan terapi dalam satu kronologi",
+        desc: "Akses cepat ke riwayat kunjungan, hasil lab/radiologi, daftar obat, alergi, kondisi kesehatan, dan unggahan dokumen tanpa tercecer di galeri atau obrolan.",
         items: [
-          "Resume medis, diagnosis & tindakan",
-          "Hasil lab/radiologi & unggahan berkas",
-          "Daftar obat, alergi & riwayat imunisasi",
+          "Catatan kunjungan, diagnosis & jadwal kontrol",
+          "Hasil lab/radiologi & unggahan PDF/JPG/PNG",
+          "Daftar obat, alergi & kondisi kesehatan",
         ],
       },
-      interop: {
-        tag: "03 · INTEROPERABILITAS & PERSETUJUAN AKSES (CONSENT)",
-        title: "Pertukaran data yang menghormati batas izin Anda",
-        desc: "Dirancang agar selaras dengan arah pertukaran data lintas fasyankes (seperti ekosistem SATUSEHAT), dengan kendali eksplisit atas izin atau kode akses untuk tenaga kesehatan.",
+      vitals: {
+        tag: "03 · TANDA VITAL & PEMANTAUAN MANDIRI",
+        title: "Catat hasil pemeriksaan rutin di rumah dengan rapi",
+        desc: "Simpan riwayat pengukuran harian seperti tekanan darah, denyut nadi, berat badan, dan suhu tubuh lengkap dengan tanggal serta catatan singkat.",
         items: [
-          { label: "Posisi ekosistem", val: "Menyiapkan struktur data yang rapi untuk pertukaran lintas fasyankes." },
-          { label: "Kode & durasi izin", val: "Anda menentukan kapan ringkasan dibuka dan kapan akses dicabut." },
-          { label: "Jejak transparansi", val: "Memisahkan catatan mandiri pengguna dari dokumen resmi fasilitas." },
+          { label: "Tekanan darah & nadi", val: "Catat sistolik, diastolik, serta denyut nadi per menit." },
+          { label: "Berat badan & suhu", val: "Pantau perubahan berat badan dan suhu tubuh dari waktu ke waktu." },
+          { label: "Catatan waktu", val: "Setiap pengukuran menyimpan tanggal dan waktu pencatatan." },
         ],
       },
-      security: {
-        tag: "04 · KEAMANAN & PRIVASI DATA",
-        title: "Enkripsi, autentikasi berlapis, dan isolasi antar-pengguna",
-        desc: "Setiap catatan dan berkas dikunci pada akun pemiliknya dengan isolasi data antar-pengguna, sesi autentikasi terjaga, serta jalur kebijakan yang jelas.",
-        links: [
-          { label: "Kebijakan Privasi", href: "/login#privacy" },
-          { label: "Syarat & Ketentuan", href: "/register#terms" },
-        ],
+      summary: {
+        tag: "04 · RINGKASAN DARURAT SIAP UNDUH",
+        title: "Bawa informasi penting dalam format yang ringkas",
+        desc: "Sehat Saku merangkum golongan darah, kontak darurat, alergi, obat yang sedang digunakan, dan kondisi kesehatan ke dalam satu ringkasan yang bisa langsung disalin atau diunduh.",
       },
       steps: {
         tag: "05 · ALUR CARA KERJA SINGKAT",
         title: "Empat langkah dari pendaftaran hingga siap dibawa periksa",
         list: [
-          { n: "1", title: "Daftar & verifikasi", desc: "Buat akun dan konfirmasi email untuk mengaktifkan ruang pribadi." },
-          { n: "2", title: "Lengkapi profil & unggah berkas", desc: "Isi identitas dasar, kontak darurat, lalu unggah hasil lab atau rujukan." },
-          { n: "3", title: "Kelola obat & alergi", desc: "Perbarui status konsumsi obat, dosis, dan reaksi alergi yang pernah dialami." },
-          { n: "4", title: "Bagikan ringkasan saat kunjungan", desc: "Tunjukkan ringkasan atau atur persetujuan akses saat bertemu tenaga kesehatan." },
+          { n: "1", title: "Daftar & masuk", desc: "Buat akun Sehat Saku untuk mulai menyimpan catatan kesehatan Anda." },
+          { n: "2", title: "Lengkapi profil & unggah berkas", desc: "Isi informasi dasar, kontak darurat, lalu unggah hasil lab atau rujukan." },
+          { n: "3", title: "Kelola obat, alergi & vital", desc: "Perbarui status obat, dosis, jam pengingat, reaksi alergi, dan tanda vital." },
+          { n: "4", title: "Unduh ringkasan saat kunjungan", desc: "Tunjukkan atau salin ringkasan darurat saat bertemu tenaga kesehatan." },
         ],
       },
       comms: {
-        tag: "06 · KOMUNIKASI & LAYANAN DASAR",
-        title: "Catatan janji temu, tindak lanjut, dan permintaan layanan",
-        desc: "Simpan jadwal kontrol berikutnya, pertanyaan untuk dokter, catatan tindak lanjut setelah pulang, serta draf permintaan layanan dengan penyedia layanan kesehatan.",
+        tag: "06 · JADWAL KONTROL & TINDAK LANJUT",
+        title: "Catatan janji temu dan tindak lanjut setelah berobat",
+        desc: "Simpan tanggal kontrol berikutnya, nama fasilitas kesehatan, ringkasan hasil pemeriksaan, dan catatan pribadi agar tidak terlewat saat kunjungan ulang.",
       },
       emergency: {
         tag: "07 · KESIAPAN DARURAT & BATASAN KLINIS",
         title: "Batas yang jujur, posisi data kritis yang jelas",
-        desc: "Sehat Saku bukan pengganti diagnosis medis, konsultasi dokter, maupun triage darurat. Dalam situasi gawat darurat, hubungi layanan darurat setempat; data kritis seperti golongan darah, alergi berat, dan kontak darurat diposisikan agar mudah diakses di profil.",
+        desc: "Sehat Saku bukan pengganti diagnosis medis, konsultasi dokter, maupun triage darurat. Dalam situasi gawat darurat, hubungi layanan darurat setempat; data kritis seperti golongan darah, alergi berat, dan kontak darurat diposisikan agar mudah dilihat.",
       },
       roadmap: {
-        tag: "08 · FITUR LANJUTAN / ROADMAP",
+        tag: "08 · RENCANA PENGEMBANGAN",
         title: "Dipisahkan tegas dari fitur inti yang sudah aktif",
-        note: "Modul berikut berada pada tahap rencana/pengembangan lanjutan agar tidak mengaburkan fungsi arsip inti:",
+        note: "Modul berikut berada pada tahap rencana pengembangan lanjutan:",
         items: [
-          "Pengingat obat terjadwal",
           "Sinkronisasi wearable",
           "Telehealth / konsultasi jarak jauh",
           "Self-screening terpandu",
-          "Analitik risiko lanjutan",
+          "Analitik tren lanjutan",
         ],
       },
       faq: {
         tag: "09 · FAQ & BANTUAN",
-        title: "Jawaban singkat untuk keberatan umum",
+        title: "Pertanyaan yang sering diajukan",
         items: [
           {
-            q: "Bagaimana keamanan dan hak akses data saya dijaga?",
-            a: "Akses dibatasi melalui autentikasi dan aturan kepemilikan per pengguna (RLS), sehingga akun lain tidak dapat membaca catatan atau berkas privat Anda.",
+            q: "Apa saja yang bisa dicatat di Sehat Saku?",
+            a: "Anda bisa mencatat riwayat kunjungan, dokumen medis (PDF/JPG/PNG), obat beserta jam pengingat, alergi, kondisi kesehatan, tanda vital, dan informasi darurat.",
           },
           {
-            q: "Apakah saya bisa mengekspor atau menghapus data dan akun?",
-            a: "Ya, arsip pribadi ditujukan untuk kendali pemilik akun; penghapusan catatan/dokumen tersedia di dashboard dan alur penghapusan akun dikelola bertahap.",
+            q: "Bagaimana cara menyiapkan ringkasan untuk kunjungan ke dokter atau IGD?",
+            a: "Buka bagian Ringkasan Darurat di dashboard untuk menyalin teks atau mengunduh file .TXT yang berisi golongan darah, alergi, obat aktif, kondisi kesehatan, dan kontak darurat.",
           },
           {
-            q: "Ke mana saya menghubungi bantuan atau membaca tautan legal?",
-            a: "Gunakan kontak bantuan cs@sehatsaku.id untuk kendala teknis, serta tautan Kebijakan Privasi dan Syarat & Ketentuan di bagian bawah.",
+            q: "Apakah saya bisa mengubah atau menghapus catatan dan dokumen?",
+            a: "Ya. Seluruh catatan kunjungan, obat, alergi, tanda vital, maupun berkas medis dapat diperbarui atau dihapus langsung dari dashboard sesuai kebutuhan.",
           },
         ],
       },
       closing: {
         title: "Siap menyusun riwayat kesehatan pertama Anda?",
-        desc: "Buat akun untuk mulai mencatat kunjungan, obat, alergi, dan dokumen privat.",
+        desc: "Buat akun untuk mulai mencatat kunjungan, obat, alergi, dan dokumen medis Anda.",
         ctaPrimary: "Buat Akun",
         ctaSecondary: "Masuk",
       },
@@ -157,110 +152,106 @@ const COPY = {
   },
   en: {
     hero: {
-      eyebrow: "Personal Health Record · Centralized",
+      eyebrow: "Personal Health Notebook · One Pocket",
       title: "Keep your personal health history in one pocket—no physical binders.",
-      lead: "Sehat Saku brings visits, files, medications, and allergies together so you no longer carry stacks of paper when switching care facilities.",
+      lead: "Sehat Saku brings together visit notes, medical files, medications, allergies, vital signs, and emergency summaries so everything stays ready when you visit a clinic.",
       ctaPrimary: "Sign Up",
       ctaSecondary: "Sign In",
       pillars: [
-        { k: "No paper binders", v: "Centralized archive across clinics" },
-        { k: "Owner control", v: "Permissions & codes on your terms" },
-        { k: "Honest boundaries", v: "Not diagnosis or emergency triage" },
+        { k: "No paper binders", v: "Tidy archive across clinics" },
+        { k: "Checkup ready", v: "Meds, allergies & schedules organized" },
+        { k: "Emergency summary", v: "Download or copy anytime" },
       ],
     },
     specimen: {
       label: "POCKET SUMMARY",
-      badge: "Private",
+      badge: "Sample",
       tabs: [
         {
           id: "identity",
           tab: "Identity",
           meta: "MR-2026-014 · Blood Type O+",
-          title: "Core Profile & Referrals",
-          desc: "Coverage details, primary facility, referral letters, and emergency contacts side by side.",
+          title: "Core Profile & Emergency Contact",
+          desc: "Blood type, primary facility, and emergency contact numbers stored side by side.",
           cells: [
-            { k: "Facility", v: "Clinic / Hosp.", s: "Active referral" },
-            { k: "Emergency", v: "2 contacts", s: "Quick access" },
+            { k: "Blood Type", v: "O+", s: "Easy to view" },
+            { k: "Emergency", v: "2 contacts", s: "Neatly saved" },
           ],
         },
         {
           id: "records",
           tab: "Records",
-          meta: "Summary · Labs · Vaccines",
+          meta: "Visits · Labs · Vaccines",
           title: "Documents & Med List",
-          desc: "Imaging reports, recorded allergies, diagnoses/procedures, and PDF/JPG/PNG uploads.",
+          desc: "Visit notes, lab/radiology reports, allergies, and PDF, JPG, or PNG uploads.",
           cells: [
-            { k: "Allergies", v: "Logged", s: "Status & reaction" },
-            { k: "Files", v: "Private", s: "Account-scoped" },
+            { k: "Allergies", v: "Logged", s: "Level & reaction" },
+            { k: "Medications", v: "Scheduled", s: "Dose & reminder" },
           ],
         },
         {
-          id: "consent",
-          tab: "Consent",
-          meta: "Interoperability & Access",
-          title: "Cross-Facility Approval",
-          desc: "Manage summary sharing or temporary access codes for clinicians during visits.",
+          id: "summary",
+          tab: "Emergency",
+          meta: "Ready-to-Use Summary",
+          title: "Quick Health Card",
+          desc: "Download a .TXT file or copy your health summary for clinic visits or urgent situations.",
           cells: [
-            { k: "Ecosystem", v: "SATUSEHAT", s: "Aligned direction" },
-            { k: "Revocation", v: "Anytime", s: "Full control" },
+            { k: "Format", v: "Text / .TXT", s: "Easy to read" },
+            { k: "Vitals", v: "Logged", s: "BP, pulse, temp" },
           ],
         },
       ],
     },
     sections: {
       identity: {
-        tag: "01 · PATIENT IDENTITY & CORE DETAILS",
+        tag: "01 · IDENTITY & CORE DETAILS",
         title: "A profile ready for intake desks and urgent check-ins",
-        desc: "Stores medical record numbers, core demographics, blood type, insurance/eligibility notes, referrals, primary facilities, and emergency contacts.",
+        desc: "Stores your full name, phone number, blood type, important notes, and emergency contact details for fast reference.",
         items: [
-          "Medical record number & core identity",
-          "Blood type & insurance/eligibility notes",
-          "Referrals, primary facility & emergency contacts",
+          "Full name & active phone number",
+          "Blood type & emergency notes",
+          "Emergency contact name & phone",
         ],
       },
       records: {
         tag: "02 · MEDICAL HISTORY & DOCUMENT SUMMARY",
-        title: "Summaries, diagnostics, and therapy notes in one timeline",
-        desc: "Fast access to medical summaries, lab/radiology results, medications, allergies, diagnoses/procedures, immunizations, and uploaded documents.",
+        title: "Visits, diagnostics, and therapy notes in one timeline",
+        desc: "Quick access to visit history, lab/radiology reports, medications, allergies, conditions, and uploaded documents in one place.",
         items: [
-          "Medical summaries, diagnoses & procedures",
-          "Lab/radiology results & file uploads",
-          "Medications, allergies & immunizations",
+          "Visit notes, diagnoses & follow-up dates",
+          "Lab/radiology results & PDF/JPG/PNG uploads",
+          "Medications, allergies & health conditions",
         ],
       },
-      interop: {
-        tag: "03 · INTEROPERABILITY & CONSENT",
-        title: "Data exchange that respects explicit permission",
-        desc: "Aligned toward cross-facility exchange (such as the SATUSEHAT ecosystem) with user-controlled permissions or access codes for clinicians.",
+      vitals: {
+        tag: "03 · VITAL SIGNS & SELF-TRACKING",
+        title: "Log routine home measurements neatly",
+        desc: "Save daily measurements such as blood pressure, heart rate, weight, and body temperature along with dates and short notes.",
         items: [
-          { label: "Ecosystem stance", val: "Structured records prepared for cross-facility exchange." },
-          { label: "Codes & scope", val: "You decide when summaries are shared and when access ends." },
-          { label: "Source clarity", val: "Keeps self-entered notes distinct from official clinic records." },
+          { label: "Blood pressure & pulse", val: "Record systolic, diastolic, and heart rate per minute." },
+          { label: "Weight & temperature", val: "Keep track of weight and temperature changes over time." },
+          { label: "Time-stamped entries", val: "Every entry stores the date and time it was recorded." },
         ],
       },
-      security: {
-        tag: "04 · SECURITY & DATA PRIVACY",
-        title: "Encryption, layered auth, and cross-user isolation",
-        desc: "Records and files stay scoped to the owning account with user isolation, protected sessions, and clear policy links.",
-        links: [
-          { label: "Privacy Policy", href: "/login#privacy" },
-          { label: "Terms & Conditions", href: "/register#terms" },
-        ],
+      summary: {
+        tag: "04 · DOWNLOADABLE EMERGENCY SUMMARY",
+        title: "Carry essential details in a compact format",
+        desc: "Sehat Saku compiles your blood type, emergency contact, allergies, current medications, and health conditions into one summary you can copy or download.",
       },
       steps: {
         tag: "05 · HOW IT WORKS",
         title: "Four steps from sign-up to clinic readiness",
         list: [
-          { n: "1", title: "Sign up & verify", desc: "Create an account and confirm email to activate your space." },
-          { n: "2", title: "Complete profile & upload", desc: "Add core identity, emergency contacts, labs, and referrals." },
-          { n: "3", title: "Manage meds & allergies", desc: "Track active/stopped medications, dosages, and reactions." },
-          { n: "4", title: "Share at your visit", desc: "Present your summary or consent code with your clinician." },
+          { n: "1", title: "Sign up & sign in", desc: "Create your Sehat Saku account to start logging your health records." },
+          { n: "2", title: "Complete profile & upload", desc: "Add core details, emergency contacts, lab reports, and referrals." },
+          { n: "3", title: "Manage meds, allergies & vitals", desc: "Update doses, reminder times, allergy reactions, and vital signs." },
+          { n: "4", title: "Download your summary", desc: "Show or copy your emergency summary during medical visits." },
         ],
       },
       comms: {
-        tag: "06 · COMMUNICATION & BASIC SERVICES",
-        title: "Appointments, follow-ups, and service requests",
-        desc: "Keep upcoming visit dates, questions for clinicians, post-visit notes, and service request drafts with care providers.",
+        tag: "06 · FOLLOW-UPS & APPOINTMENTS",
+        title: "Keep track of upcoming visits and post-visit notes",
+        desc: "Save next follow-up dates, facility names, checkup summaries, and personal notes so nothing is missed on your next visit.",
       },
       emergency: {
         tag: "07 · EMERGENCY READINESS & CLINICAL LIMITS",
@@ -268,38 +259,37 @@ const COPY = {
         desc: "Sehat Saku does not replace diagnosis, medical advice, or emergency triage. In emergencies, contact local emergency services; blood type, severe allergies, and emergency contacts sit up front for fast reference.",
       },
       roadmap: {
-        tag: "08 · ROADMAP / ADVANCED MODULES",
+        tag: "08 · DEVELOPMENT ROADMAP",
         title: "Clearly separated from active core features",
-        note: "Planned or future modules—not mixed into the active core archive:",
+        note: "Planned modules for future releases:",
         items: [
-          "Scheduled medication reminders",
           "Wearable sync",
           "Telehealth visits",
           "Guided self-screening",
-          "Risk analytics",
+          "Advanced trend analytics",
         ],
       },
       faq: {
         tag: "09 · FAQ & SUPPORT",
-        title: "Short answers to common objections",
+        title: "Frequently asked questions",
         items: [
           {
-            q: "How are security and access rights enforced?",
-            a: "Per-user ownership and authentication rules restrict access so other accounts cannot read your records or private files.",
+            q: "What can I record in Sehat Saku?",
+            a: "You can log visit history, medical documents (PDF/JPG/PNG), medications with daily reminders, allergies, health conditions, vital signs, and emergency details.",
           },
           {
-            q: "Can I export or delete my data and account?",
-            a: "Record and document removal are available in the workspace, while full account deletion follows staged verification.",
+            q: "How do I prepare a summary for a clinic visit or ER?",
+            a: "Open the Emergency Summary section in the dashboard to copy the text or download a .TXT file containing your blood type, allergies, active medications, conditions, and emergency contacts.",
           },
           {
-            q: "Where can I reach support or legal links?",
-            a: "Contact cs@sehatsaku.id for technical help, and review Privacy Policy and Terms & Conditions below.",
+            q: "Can I edit or delete my records and documents?",
+            a: "Yes. All visit notes, medications, allergies, vital signs, and medical files can be updated or removed directly from the dashboard anytime.",
           },
         ],
       },
       closing: {
         title: "Ready to organize your first health record?",
-        desc: "Create an account to start logging visits, medications, allergies, and private documents.",
+        desc: "Create an account to start logging visits, medications, allergies, and medical documents.",
         ctaPrimary: "Create Account",
         ctaSecondary: "Sign In",
       },
@@ -419,14 +409,14 @@ export default function HomePage() {
         </article>
       </RevealOnScroll>
 
-      {/* 4. INTEROPERABILITAS & CONSENT + 5. KEAMANAN & PRIVASI */}
+      {/* 4. TANDA VITAL & PEMANTAUAN + 5. RINGKASAN DARURAT */}
       <RevealOnScroll as="section" className="lp-split-band">
         <div className="panel">
-          <span className="lp-section-tag">{t.sections.interop.tag}</span>
-          <h2 className="title-lg">{t.sections.interop.title}</h2>
-          <p className="muted" style={{ marginBottom: "14px" }}>{t.sections.interop.desc}</p>
+          <span className="lp-section-tag">{t.sections.vitals.tag}</span>
+          <h2 className="title-lg">{t.sections.vitals.title}</h2>
+          <p className="muted" style={{ marginBottom: "14px" }}>{t.sections.vitals.desc}</p>
           <dl className="lp-arch-list" style={{ gridTemplateColumns: "1fr" }}>
-            {t.sections.interop.items.map((row) => (
+            {t.sections.vitals.items.map((row) => (
               <div key={row.label} className="lp-arch-item">
                 <div>
                   <div className="lp-arch-label">{row.label}</div>
@@ -438,16 +428,9 @@ export default function HomePage() {
         </div>
 
         <div className="panel lp-arch-panel">
-          <span className="lp-section-tag">{t.sections.security.tag}</span>
-          <h2 className="title-lg">{t.sections.security.title}</h2>
-          <p className="muted" style={{ marginBottom: "18px" }}>{t.sections.security.desc}</p>
-          <div className="lp-cta-row">
-            {t.sections.security.links.map((lnk) => (
-              <Link key={lnk.href} href={lnk.href} className="btn btn-secondary">
-                {lnk.label}
-              </Link>
-            ))}
-          </div>
+          <span className="lp-section-tag">{t.sections.summary.tag}</span>
+          <h2 className="title-lg">{t.sections.summary.title}</h2>
+          <p className="muted" style={{ marginBottom: 0 }}>{t.sections.summary.desc}</p>
         </div>
       </RevealOnScroll>
 
@@ -470,7 +453,7 @@ export default function HomePage() {
         </ol>
       </RevealOnScroll>
 
-      {/* 7. KOMUNIKASI & LAYANAN DASAR + 8. KESIAPAN DARURAT & BATASAN */}
+      {/* 7. JADWAL KONTROL & TINDAK LANJUT + 8. KESIAPAN DARURAT & BATASAN */}
       <RevealOnScroll as="section" className="lp-situation-grid">
         <article className="lp-situation-item">
           <span className="lp-section-tag">{t.sections.comms.tag}</span>
@@ -484,7 +467,7 @@ export default function HomePage() {
         </article>
       </RevealOnScroll>
 
-      {/* 9. FITUR LANJUTAN / ROADMAP */}
+      {/* 9. RENCANA PENGEMBANGAN */}
       <RevealOnScroll as="section" className="panel">
         <span className="lp-section-tag">{t.sections.roadmap.tag}</span>
         <h2 className="title-lg">{t.sections.roadmap.title}</h2>

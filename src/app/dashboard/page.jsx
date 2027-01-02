@@ -59,6 +59,21 @@ function formatSubmitTime(isoOrDate, lang = "id") {
   });
 }
 
+function formatEmergencyLabel(value, isEnglish) {
+  const normalized = String(value || "unknown").trim().toLowerCase();
+  const map = {
+    mild: isEnglish ? "Mild" : "Ringan",
+    moderate: isEnglish ? "Moderate" : "Sedang",
+    severe: isEnglish ? "Severe" : "Berat",
+    taking: isEnglish ? "In use" : "Sedang digunakan",
+    stopped: isEnglish ? "Stopped" : "Dihentikan",
+    active: isEnglish ? "Active" : "Aktif",
+    resolved: isEnglish ? "Resolved" : "Selesai",
+    unknown: isEnglish ? "Unknown" : "Tidak diketahui",
+  };
+  return map[normalized] || (isEnglish ? "Unknown" : "Tidak diketahui");
+}
+
 function SectionIcon({ name }) {
   const props = {
     width: 16,
@@ -135,7 +150,7 @@ function SectionIcon({ name }) {
       return (
         <svg {...props}>
           <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
       );
     default:
@@ -1840,10 +1855,12 @@ export default function DashboardPage() {
   }
 
   function buildEmergencySummaryText() {
+    const fullName = (profileName || user?.email || "-").trim();
+
     if (isEn) {
       const lines = [
         "SEHAT SAKU — EMERGENCY SUMMARY",
-        `Name: ${nickname || profileName || "-"}`,
+        `Name: ${fullName}`,
         `Email: ${user?.email || "-"}`,
         `Blood Type: ${bloodType || "-"}`,
         `Emergency Contact: ${emergencyContactName || "-"} (${emergencyContactPhone || "-"})`,
@@ -1851,14 +1868,16 @@ export default function DashboardPage() {
         "",
         "ALLERGIES:",
         ...(summaryAllergies.length
-          ? summaryAllergies.map((a) => `- ${a.allergen_name} (${a.severity || "unknown"})`)
+          ? summaryAllergies.map(
+              (a) => `- ${a.allergen_name} (${formatEmergencyLabel(a.severity, true)})`
+            )
           : ["- None recorded"]),
         "",
         "MEDICATIONS:",
         ...(summaryMeds.length
           ? summaryMeds.map(
               (m) =>
-                `- ${m.medication_name} (${m.status || "unknown"})${
+                `- ${m.medication_name} (${formatEmergencyLabel(m.status, true)})${
                   medReminderMap[m.id] ? ` [Reminder: ${medReminderMap[m.id]}]` : ""
                 }`
             )
@@ -1866,14 +1885,17 @@ export default function DashboardPage() {
         "",
         "HEALTH CONDITIONS:",
         ...(summaryConditions.length
-          ? summaryConditions.map((c) => `- ${c.condition_name} (${c.status || "unknown"})`)
+          ? summaryConditions.map(
+              (c) => `- ${c.condition_name} (${formatEmergencyLabel(c.status, true)})`
+            )
           : ["- None recorded"]),
       ];
       return lines.join("\n");
     }
+
     const lines = [
       "SEHAT SAKU — RINGKASAN DARURAT",
-      `Nama: ${nickname || profileName || "-"}`,
+      `Nama: ${fullName}`,
       `Email: ${user?.email || "-"}`,
       `Golongan Darah: ${bloodType || "-"}`,
       `Kontak Darurat: ${emergencyContactName || "-"} (${emergencyContactPhone || "-"})`,
@@ -1881,14 +1903,16 @@ export default function DashboardPage() {
       "",
       "ALERGI:",
       ...(summaryAllergies.length
-        ? summaryAllergies.map((a) => `- ${a.allergen_name} (${a.severity || "unknown"})`)
+        ? summaryAllergies.map(
+            (a) => `- ${a.allergen_name} (${formatEmergencyLabel(a.severity, false)})`
+          )
         : ["- Belum tercatat"]),
       "",
       "OBAT TERCATAT:",
       ...(summaryMeds.length
         ? summaryMeds.map(
             (m) =>
-              `- ${m.medication_name} (${m.status || "unknown"})${
+              `- ${m.medication_name} (${formatEmergencyLabel(m.status, false)})${
                 medReminderMap[m.id] ? ` [Pengingat: ${medReminderMap[m.id]}]` : ""
               }`
           )
@@ -1896,7 +1920,9 @@ export default function DashboardPage() {
       "",
       "KONDISI KESEHATAN:",
       ...(summaryConditions.length
-        ? summaryConditions.map((c) => `- ${c.condition_name} (${c.status || "unknown"})`)
+        ? summaryConditions.map(
+            (c) => `- ${c.condition_name} (${formatEmergencyLabel(c.status, false)})`
+          )
         : ["- Belum tercatat"]),
     ];
     return lines.join("\n");
@@ -3361,7 +3387,7 @@ export default function DashboardPage() {
                               flexWrap: "wrap",
                             }}
                           >
-                            <span className="badge">{badgeText}</span>
+                            <span className="badge">{formatEmergencyLabel(badgeText, isEn)}</span>
                             {activeSection === "medications" && (
                               <button
                                 type="button"
@@ -3971,7 +3997,9 @@ export default function DashboardPage() {
                   </div>
                   <div style={{ fontWeight: 600, marginTop: "4px" }}>
                     {summaryAllergies.length
-                      ? summaryAllergies.map((a) => a.allergen_name).join(", ")
+                      ? summaryAllergies
+                          .map((a) => `${a.allergen_name} (${formatEmergencyLabel(a.severity, isEn)})`)
+                          .join(", ")
                       : isEn
                       ? "None recorded"
                       : "Belum tercatat"}
@@ -3983,7 +4011,9 @@ export default function DashboardPage() {
                   </div>
                   <div style={{ fontWeight: 600, marginTop: "4px" }}>
                     {summaryMeds.length
-                      ? summaryMeds.map((m) => m.medication_name).join(", ")
+                      ? summaryMeds
+                          .map((m) => `${m.medication_name} (${formatEmergencyLabel(m.status, isEn)})`)
+                          .join(", ")
                       : isEn
                       ? "None recorded"
                       : "Belum tercatat"}
@@ -3995,7 +4025,9 @@ export default function DashboardPage() {
                   </div>
                   <div style={{ fontWeight: 600, marginTop: "4px" }}>
                     {summaryConditions.length
-                      ? summaryConditions.map((c) => c.condition_name).join(", ")
+                      ? summaryConditions
+                          .map((c) => `${c.condition_name} (${formatEmergencyLabel(c.status, isEn)})`)
+                          .join(", ")
                       : isEn
                       ? "None recorded"
                       : "Belum tercatat"}
