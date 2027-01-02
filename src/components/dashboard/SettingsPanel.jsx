@@ -97,8 +97,8 @@ export default function SettingsPanel({
               }}
             >
               {isEn
-                ? `Pending verification sent to ${pendingVerificationEmail}. Please check your new email inbox to confirm.`
-                : `Menunggu konfirmasi ke email baru (${pendingVerificationEmail}). Silakan cek kotak masuk email baru Anda.`}
+                ? `Pending verification sent to ${pendingVerificationEmail}. Please check your new email inbox (check spam).`
+                : `Menunggu konfirmasi ke email baru (${pendingVerificationEmail}). Silakan cek kotak masuk email baru Anda (cek di spam).`}
             </div>
           )}
 

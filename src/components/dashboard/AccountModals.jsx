@@ -240,8 +240,8 @@ export default function AccountModals({
 
             <p className="muted" style={{ marginBottom: "12px" }}>
               {isEn
-                ? "Enter your new email address. After confirming your password, we will send a one-click confirmation link."
-                : "Masukkan alamat email baru. Setelah konfirmasi kata sandi, kami akan mengirim tautan konfirmasi sekali klik."}
+                ? "Enter your new email address. After confirming your password, we will send a one-click confirmation link (check spam)."
+                : "Masukkan alamat email baru. Setelah konfirmasi kata sandi, kami akan mengirim tautan konfirmasi sekali klik (cek di spam)."}
             </p>
 
             <form onSubmit={onSubmitEmailModal}>
@@ -420,8 +420,8 @@ export default function AccountModals({
             <p className="muted" style={{ marginBottom: "12px" }}>
               {pendingSecurityAction?.type === "email"
                 ? isEn
-                  ? "Enter your current password to send a one-click confirmation link to your new email."
-                  : "Masukkan kata sandi saat ini untuk mengirim tautan konfirmasi sekali klik ke email baru."
+                  ? "Enter your current password to send a one-click confirmation link to your new email (check spam)."
+                  : "Masukkan kata sandi saat ini untuk mengirim tautan konfirmasi sekali klik ke email baru (cek di spam)."
                 : isEn
                 ? "Enter your current password to save your new password."
                 : "Masukkan kata sandi saat ini untuk menyimpan kata sandi baru."}
